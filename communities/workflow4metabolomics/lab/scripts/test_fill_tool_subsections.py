@@ -60,7 +60,7 @@ def make_env(tmp, master=MASTER_YML, tsv=""):
     sections.mkdir(parents=True)
     mappings.mkdir()
     write(sections / "_tools.yml", master)
-    write(sections / "2_LCMS.yml", SECTION_YML)
+    write(sections / "lcms_section.yml", SECTION_YML)
     (mappings / "tools.tsv").write_text(tsv)
     return sections, mappings
 
@@ -85,7 +85,7 @@ def test_happy_path():
                 "alpha\tlcms\tstatistics\n"
                 "beta\tlcms\tstatistics\n")
         run(sections, mappings)
-        tab = tab_of(sections / "2_LCMS.yml")
+        tab = tab_of(sections / "lcms_section.yml")
         assert set(tab["content"]) == {"subsections"}
         subs = tab["content"]["subsections"]
         assert [s["id"] for s in subs] == ["statistics"]
@@ -107,7 +107,7 @@ def test_extra_fields_and_duplicate_titles():
             tmp, tsv="name\tsection\tsubsection\n"
                      "dup title\tlcms\tpreprocessing\n")
         run(sections, mappings)
-        subs = tab_of(sections / "2_LCMS.yml")["content"]["subsections"]
+        subs = tab_of(sections / "lcms_section.yml")["content"]["subsections"]
         item = subs[0]["content"][0]
         assert item["button_link"] == "http://first", item
     print("test_extra_fields_and_duplicate_titles OK")
@@ -161,9 +161,9 @@ def test_multiline_description_kept():
             tmp, tsv="name\tsection\tsubsection\n"
                      "beta\tlcms\tin_silico\n")
         run(sections, mappings)
-        text = (sections / "2_LCMS.yml").read_text()
+        text = (sections / "lcms_section.yml").read_text()
         assert "|-" in text, "multiline desc should use literal block scalar"
-        subs = tab_of(sections / "2_LCMS.yml")["content"]["subsections"]
+        subs = tab_of(sections / "lcms_section.yml")["content"]["subsections"]
         got = subs[0]["content"][0]["description_md"]
         assert got == "beta one\nbeta two", repr(got)
     print("test_multiline_description_kept OK")
@@ -190,7 +190,7 @@ def test_workflows_tab_created_after_overview():
             "name\tsection\tsubsection\nwf one\tlcms\tpreprocessing\n")
         run(sections, mappings)
         import yaml
-        data = yaml.safe_load((sections / "2_LCMS.yml").read_text())
+        data = yaml.safe_load((sections / "lcms_section.yml").read_text())
         ids = [t["id"] for t in data["tabs"]]
         assert ids == ["overview", "tools"], ids
         tab = next(t for t in data["tabs"] if t["id"] == "tools")
@@ -234,7 +234,7 @@ def test_tool_summary_from_curated_tools_tsv():
             encoding="utf-8",
         )
         run(sections, mappings)
-        tab = tab_of(sections / "2_LCMS.yml")
+        tab = tab_of(sections / "lcms_section.yml")
         item = tab["content"]["subsections"][0]["content"][0]
         desc = item["description_md"]
         assert desc.startswith("Overall alpha suite summary"), desc
@@ -243,9 +243,9 @@ def test_tool_summary_from_curated_tools_tsv():
         assert "alpha_1" in desc, desc
 
         # Second pass must produce the same result.
-        first = (sections / "2_LCMS.yml").read_text()
+        first = (sections / "lcms_section.yml").read_text()
         run(sections, mappings)
-        assert (sections / "2_LCMS.yml").read_text() == first
+        assert (sections / "lcms_section.yml").read_text() == first
 
         summaries = fts.load_tool_summaries(resources / "curated_tools.tsv")
         assert summaries["alpha"] == "Overall alpha suite summary"
@@ -283,7 +283,7 @@ def make_embedded_env(tmp):
     sections.mkdir(parents=True)
     mappings.mkdir()
     resources.mkdir()
-    write(sections / "1_data_analysis.yml", """\
+    write(sections / "2_data_analysis.yml", """\
         id: data_analysis
         title: Data Analysis
         tabs:
@@ -388,7 +388,7 @@ def test_embedded_tabs_updated_in_place():
                   tools_tsv=resources / "curated_tools.tsv")
         fts.fill_tab("tools", **kw)
         data = __import__("yaml").safe_load(
-            (sections / "1_data_analysis.yml").read_text())
+            (sections / "2_data_analysis.yml").read_text())
         assert [t["id"] for t in data["tabs"]] == ["lcms", "gcms"]
         assert [t["title"] for t in data["tabs"]] == ["LC-MS", "GC-MS"]
         lcms_tabs = _nested_tabs_by_id(data["tabs"][0])
@@ -414,7 +414,7 @@ def test_embedded_tabs_updated_in_place():
             "_tutorials.yml", "tutorials.tsv", "Tutorials")
         fts.fill_tab("tutorials", **kw)
         data = __import__("yaml").safe_load(
-            (sections / "1_data_analysis.yml").read_text())
+            (sections / "2_data_analysis.yml").read_text())
         lcms_tabs = _nested_tabs_by_id(data["tabs"][0])
         assert list(lcms_tabs) == ["overview", "tools", "tutorials"]
         lcms_tutorials = _subsections_by_id(lcms_tabs["tutorials"])
@@ -424,7 +424,7 @@ def test_embedded_tabs_updated_in_place():
             "_workflows.yml", "workflows.tsv", "Workflows")
         fts.fill_tab("workflows", **kw)
         data = __import__("yaml").safe_load(
-            (sections / "1_data_analysis.yml").read_text())
+            (sections / "2_data_analysis.yml").read_text())
         lcms_tabs = _nested_tabs_by_id(data["tabs"][0])
         assert list(lcms_tabs) == [
             "overview", "tools", "workflows", "tutorials"]
@@ -441,9 +441,9 @@ def test_embedded_tabs_updated_in_place():
             "https://training.galaxyproject.org/x")
 
         # Re-running one tab is idempotent.
-        first = (sections / "1_data_analysis.yml").read_text()
+        first = (sections / "2_data_analysis.yml").read_text()
         fts.fill_tab("tools", **kw)
-        assert (sections / "1_data_analysis.yml").read_text() == first
+        assert (sections / "2_data_analysis.yml").read_text() == first
         # Restore TABS for the other tests.
         fts.TABS["tools"] = ("_tools.yml", "tools.tsv", "Tools")
         fts.TABS["workflows"] = (
@@ -459,7 +459,7 @@ def test_embedded_section_overlap_raises():
         tmp = Path(d)
         sections, mappings, resources = make_embedded_env(tmp)
         # Add a legacy top-level section file with id lcms -> ambiguous.
-        write(sections / "2_LCMS.yml", """\
+        write(sections / "lcms_section.yml", """\
             id: lcms
             title: LC/MS data analysis
             tabs:

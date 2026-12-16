@@ -105,7 +105,7 @@ def test_publications_filtering_sorting_and_items():
 
 def test_update_section_is_idempotent_and_preserves_comments():
     with tempfile.TemporaryDirectory() as d:
-        section = Path(d) / "1_data_import_and_preparation.yml"
+        section = Path(d) / "1_getting_started.yml"
         write(section, SECTION_YML)
         items = up.publications_to_items(ZOTERO_ITEMS)
 

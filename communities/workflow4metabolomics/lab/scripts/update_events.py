@@ -36,7 +36,7 @@ from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.scalarstring import LiteralScalarString
 
 LAB_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_SECTION = LAB_DIR / "sections" / "7_community.yml"
+DEFAULT_SECTION = LAB_DIR / "sections" / "4_community.yml"
 
 GTN_EVENTS_API_URL = (
     "https://api.github.com/repos/galaxyproject/training-material/contents/events"

@@ -107,6 +107,77 @@ tabs:
         description_md: >
           Technique-agnostic tools for manipulating, filtering, quality-controlling, and analyzing
           metabolomics data tables, including statistics, machine learning, normalization, and visualization.
+  - id: markdown-test
+    title: Markdown test
+    heading_md: >
+      This tab tests how Markdown and HTML elements render in a tab heading and
+      in the accordion boxes below. **Bold**, *italic*, `inline code`, and
+      [links](https://www.markdownguide.org/) should work here too.
+    content:
+      - title_md: Text, lists, quotes and code
+        description_md: |
+          ### Headings
+
+          This is a paragraph with **bold text**, *italic text*, `inline code`,
+          and a [link to the Markdown Guide](https://www.markdownguide.org/).
+
+          - First bullet item
+          - Second bullet item
+            - Nested bullet item
+
+          1. First numbered item
+          2. Second numbered item
+
+          > This is a blockquote demonstrating quoted text.
+
+          ---
+
+          Indented code block:
+
+              raw_ms_data -> xcms -> annotation -> statistics
+      - title_md: Markdown table
+        description_md: |
+          | Step | Example tool | Purpose |
+          | --- | --- | --- |
+          | Preprocessing | XCMS | Peak detection and alignment |
+          | Annotation | CAMERA | Adduct and isotope annotation |
+          | Statistics | biosigner | Signature discovery |
+      - title_md: Images
+        description_md: |
+          Markdown image:
+
+          ![Word cloud of available tools]({{ tools_wordcloud_url }})
+
+          HTML image with custom width:
+
+          <img src="{{ tools_wordcloud_url }}" alt="Word cloud of available tools" width="600">
+      - title_md: PlantUML diagram
+        description_md: |
+          PlantUML diagrams can be rendered as SVG images from the PlantUML server
+          without needing JavaScript:
+
+          <img src="https://www.plantuml.com/plantuml/svg/JSyn3eCm30NGFQUmsBb2HGXZArNb11On8MfmKEoAwvTaOlh3yzUN1r4i-jkJIRGgQ8OImwRWOw55OsOZtyW75jn1DlJvZ1nWnIHawWLoI0JT1qzuklurWqV53b30tlrTw2Xv8P6htdYyisNEYdMkcRlRN44qBj9iCXRw_d7rnvREk9QJ6OXzVUGF" class="img-fluid" alt="PlantUML workflow diagram">
+
+          Plain PlantUML source of the same diagram:
+
+              @startuml
+              left to right direction
+              skinparam shadowing false
+              rectangle "Raw LC-MS data" as A
+              rectangle "Preprocessing" as B
+              rectangle "Annotation" as C
+              rectangle "Statistics" as D
+              A --> B
+              B --> C
+              C --> D
+              @enduml
+      - title_md: HTML details block
+        description_md: |
+          <details>
+          <summary>Click to expand this HTML details block</summary>
+          <p>This content is inside a raw HTML <code>details</code> element.</p>
+          </details>
+
   - id: publications
     title: Publications
     heading_md: Metabolomics publications from the [Galaxy Zotero Group Library](https://www.zotero.org/groups/1732893/galaxy/library) matching the search term `Metabolomics`, sorted from most to least recent. This list is updated automatically.

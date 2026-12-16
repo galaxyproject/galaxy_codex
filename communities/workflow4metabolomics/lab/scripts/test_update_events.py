@@ -118,7 +118,7 @@ def test_w4m_rows_items():
 
 def test_update_section_is_idempotent_and_preserves_comments():
     with tempfile.TemporaryDirectory() as d:
-        section = Path(d) / "7_community.yml"
+        section = Path(d) / "4_community.yml"
         write(section, SECTION_YML)
         w4m_items = [{"title_md": "Talk", "description_md": "Line 1\nLine 2"}]
         gtn_items = [{"title_md": "GTN", "description_md": "Event"}]

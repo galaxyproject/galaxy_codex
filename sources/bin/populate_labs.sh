@@ -106,7 +106,11 @@ fi
 ## DATA IMPORT AND PREPARATION
 ### This is general enough to be the same between several communities.
 ### Some sections are commented at the bottom and are potential addition for your community
-data_import_export_section="communities/$COMMUNITY/lab/sections/1_data_import_and_preparation.yml"
+if [ "$COMMUNITY" == "workflow4metabolomics" ]; then
+    data_import_export_section="communities/$COMMUNITY/lab/sections/1_getting_started.yml"
+else
+    data_import_export_section="communities/$COMMUNITY/lab/sections/1_data_import_and_preparation.yml"
+fi
 if [[ ! -e $data_import_export_section ]]; then
    cp communities/all/labs/sections_templates/1_data_import_and_preparation.yml $data_import_export_section
 fi
@@ -117,7 +121,7 @@ if [ "$COMMUNITY" == "microgalaxy" ]; then
     ### Some sections are commented at the bottom and are potential addition for your community
     support_help_section="communities/$COMMUNITY/lab/sections/6_support_and_help.yml"
 elif [ "$COMMUNITY" == "workflow4metabolomics" ]; then
-    support_help_section="communities/$COMMUNITY/lab/sections/6_support_and_help.yml"
+    support_help_section="communities/$COMMUNITY/lab/sections/3_support_and_help.yml"
 else
     support_help_section="communities/$COMMUNITY/lab/sections/5_support_and_help.yml"
 fi
@@ -131,7 +135,7 @@ if [ "$COMMUNITY" == "microgalaxy" ]; then
     ### Some sections are commented at the bottom and are potential addition for your community
     community_section="communities/$COMMUNITY/lab/sections/7_community.yml"
 elif [ "$COMMUNITY" == "workflow4metabolomics" ]; then
-    community_section="communities/$COMMUNITY/lab/sections/7_community.yml"
+    community_section="communities/$COMMUNITY/lab/sections/4_community.yml"
 else
     community_section="communities/$COMMUNITY/lab/sections/6_community.yml"
 fi

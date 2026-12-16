@@ -29,7 +29,7 @@ from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.scalarstring import LiteralScalarString
 
 LAB_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_SECTION = LAB_DIR / "sections" / "1_data_import_and_preparation.yml"
+DEFAULT_SECTION = LAB_DIR / "sections" / "1_getting_started.yml"
 
 ZOTERO_API_URL = "https://api.zotero.org/groups/{library_id}/items"
 ZOTERO_LIBRARY_ID = "1732893"
