@@ -6,6 +6,11 @@ table (e.g. mappings/tools.tsv) and rewrites the ``content`` of the given
 tab in each numbered section file (e.g. sections/2_LCMS.yml) as a
 ``subsections`` mapping, grouping the accordion items per subsection.
 
+For the ``tools`` tab the overall tool-suite summary is read from the
+``Description`` column (falling back to ``bio.tool description``) of the
+community ``resources/curated_tools.tsv`` table and prepended to each tool
+item, above the usage statistics and individual tool links.
+
 Each mapping row assigns one item (matched by ``title_md`` in the master
 file) to one (section, subsection) pair. An item may appear in several
 sections but in exactly one subsection per section. Subsections are
@@ -23,12 +28,13 @@ comments and formatting styles are preserved.
 
 Usage (from the lab directory):
 
-    python scripts/fill_tab_subsections.py --tab tools      [--dry-run]
-    python scripts/fill_tab_subsections.py --tab workflows  [--dry-run]
-    python scripts/fill_tab_subsections.py --tab tutorials  [--dry-run]
+    python scripts/fill_tool_subsections.py --tab tools      [--dry-run]
+    python scripts/fill_tool_subsections.py --tab workflows  [--dry-run]
+    python scripts/fill_tool_subsections.py --tab tutorials  [--dry-run]
 """
 
 import argparse
+import csv
 import re
 import sys
 from collections import OrderedDict
@@ -42,6 +48,10 @@ from ruamel.yaml.scalarstring import LiteralScalarString
 LAB_DIR = Path(__file__).resolve().parent.parent
 SECTIONS_DIR = LAB_DIR / "sections"
 MAPPING_DIR = LAB_DIR / "mappings"
+RESOURCES_DIR = LAB_DIR.parent / "resources"
+CURATED_TOOLS_TSV = RESOURCES_DIR / "curated_tools.tsv"
+
+USAGE_MARKER = re.compile(r"\(Tool usage:")
 
 # Files that provide raw tool/workflow/tutorial data rather than page layout.
 DATA_PREFIX = "_"
@@ -86,6 +96,110 @@ def load_items(master_file):
                 continue
             items[key] = item
     return items
+
+
+def _clean_summary(value):
+    """Return a single-line summary or an empty string for empty/nan values."""
+    if value is None:
+        return ""
+    text = re.sub(r"\s+", " ", str(value)).strip()
+    if text.lower() in ("", "nan", "none"):
+        return ""
+    return text
+
+
+def normalize_suite_id(name):
+    """Normalize a suite ID (or item title) for summary lookup."""
+    return normalize_name(name).casefold()
+
+
+def _normalize_lookup_key(name):
+    """Normalize a name for matching bio.tool names against suite IDs."""
+    return re.sub(r"[^a-z0-9]", "", str(name).casefold())
+
+
+def load_tool_summaries(tsv_file):
+    """Return {normalized_suite_id: summary} from curated_tools.tsv.
+
+    Uses the ``Description`` column as the overall suite summary, falling
+    back to ``bio.tool description`` when ``Description`` is empty and the
+    row's bio.tool entry belongs to the same suite.
+    """
+    tsv_file = Path(tsv_file)
+    if not tsv_file.exists():
+        print(
+            f"warning: curated tools table not found: {tsv_file}; "
+            "tool summaries not added",
+            file=sys.stderr,
+        )
+        return {}
+    summaries = {}
+    with open(tsv_file, encoding="utf-8-sig", newline="") as fh:
+        reader = csv.DictReader(fh, delimiter="\t")
+        for row in reader:
+            raw_suite_id = row.get("Suite ID") or ""
+            suite_id = normalize_suite_id(raw_suite_id)
+            if not suite_id:
+                continue
+            summary = _clean_summary(row.get("Description"))
+            if not summary:
+                suite_key = _normalize_lookup_key(raw_suite_id)
+                biotool_keys = {
+                    _normalize_lookup_key(row.get("bio.tool ID") or ""),
+                    _normalize_lookup_key(row.get("bio.tool name") or ""),
+                }
+                if suite_key in biotool_keys or biotool_keys <= {""}:
+                    summary = _clean_summary(row.get("bio.tool description"))
+            if summary:
+                summaries[suite_id] = summary
+    return summaries
+
+
+def add_tool_summary(description, summary):
+    """Place the suite summary at the top of a tool description.
+
+    The usage statistics and individual tool links already present in the
+    master description are kept below the summary. Existing summary text
+    (including the literal ``nan`` placeholder for empty descriptions) is
+    replaced rather than duplicated.
+    """
+    description = "" if description is None else str(description)
+    summary = _clean_summary(summary)
+    if not summary:
+        # Remove the pandas nan placeholder when a suite has no summary.
+        return re.sub(r"^\s*nan(?:\s*\n\s*|\s+|$)", "", description, count=1)
+
+    match = USAGE_MARKER.search(description)
+    if match:
+        prefix = description[: match.start()]
+        if normalize_name(prefix).casefold() == summary.casefold():
+            return description
+        separator = prefix[len(prefix.rstrip()) :] or "\n "
+        return f"{summary}{separator}{description[match.start():]}"
+
+    stripped = description.strip()
+    if not stripped:
+        return summary
+    if normalize_name(stripped).casefold() == summary.casefold():
+        return stripped
+    if normalize_name(stripped).casefold().startswith(summary.casefold() + " "):
+        return stripped
+    return f"{summary}\n\n{stripped}"
+
+
+def resolve_tools_tsv(sections_dir, tools_tsv=None):
+    """Resolve the curated tools table path for a sections directory."""
+    if tools_tsv is not None:
+        return Path(tools_tsv)
+    sections_dir = Path(sections_dir)
+    candidates = [
+        sections_dir.parent / "resources" / "curated_tools.tsv",
+        sections_dir.parent.parent / "resources" / "curated_tools.tsv",
+    ]
+    for candidate in candidates:
+        if candidate.exists():
+            return candidate
+    return CURATED_TOOLS_TSV
 
 
 def load_mapping(items, mapping_file, master_file):
@@ -136,7 +250,7 @@ def load_mapping(items, mapping_file, master_file):
     return mapping
 
 
-def build_subsections_seq(subsections):
+def build_subsections_seq(subsections, tool_summaries=None):
     """Build a ruamel CommentedMap for a tab's `content` value."""
     seq = CommentedSeq()
     for sub_id, sub_items in subsections.items():
@@ -147,10 +261,15 @@ def build_subsections_seq(subsections):
         for item in sub_items:
             item_map = CommentedMap()
             for key, value in item.items():
-                if key == "description_md" and "\n" in str(value):
-                    # Keep real line breaks as a literal block scalar
-                    # instead of ruamel's quoted one-line dump.
-                    value = LiteralScalarString(value)
+                if key == "description_md":
+                    if tool_summaries:
+                        suite_id = normalize_suite_id(item.get("title_md", ""))
+                        summary = tool_summaries.get(suite_id)
+                        value = add_tool_summary(value, summary)
+                    if "\n" in str(value):
+                        # Keep real line breaks as a literal block scalar
+                        # instead of ruamel's quoted one-line dump.
+                        value = LiteralScalarString(value)
                 item_map[key] = value
             content_seq.append(item_map)
         subsection["content"] = content_seq
@@ -160,7 +279,8 @@ def build_subsections_seq(subsections):
     return wrapper
 
 
-def update_section(path, subsections, tab_id, tab_title, dry_run):
+def update_section(path, subsections, tab_id, tab_title, dry_run,
+                   tool_summaries=None):
     """Rewrite one tab's content of one section file. Return status."""
     ryaml = YAML()
     ryaml.preserve_quotes = True
@@ -186,8 +306,9 @@ def update_section(path, subsections, tab_id, tab_title, dry_run):
                 insert_at = i + 1
                 break
         tabs.insert(insert_at, tab)
+    tab["title"] = tab_title
 
-    new_content = build_subsections_seq(subsections)
+    new_content = build_subsections_seq(subsections, tool_summaries)
     if created:
         note = f"created {tab_id} tab"
     elif "subsections" in (tab.get("content") or {}):
@@ -225,7 +346,7 @@ def collect_section_files(sections_dir):
 
 
 def fill_tab(tab_id, sections_dir=SECTIONS_DIR, mapping_dir=MAPPING_DIR,
-             dry_run=False):
+             dry_run=False, tools_tsv=None):
     """Classify items of one kind and fill the tab of every mapped section."""
     master_name, mapping_name, tab_title = TABS[tab_id]
     master_file = sections_dir / master_name
@@ -235,6 +356,12 @@ def fill_tab(tab_id, sections_dir=SECTIONS_DIR, mapping_dir=MAPPING_DIR,
     if not mapping_file.exists():
         print(f"{mapping_file.name}: no mapping file, skipping")
         return
+
+    tool_summaries = {}
+    if tab_id == "tools":
+        tool_summaries = load_tool_summaries(
+            resolve_tools_tsv(sections_dir, tools_tsv)
+        )
 
     items = load_items(master_file)
     mapping = load_mapping(items, mapping_file, master_file)
@@ -249,7 +376,7 @@ def fill_tab(tab_id, sections_dir=SECTIONS_DIR, mapping_dir=MAPPING_DIR,
     for section_id, subsections in mapping.items():
         status = update_section(
             section_files[section_id], subsections, tab_id, tab_title,
-            dry_run)
+            dry_run, tool_summaries=tool_summaries)
         print(f"{section_files[section_id].name}: {status}")
 
     skipped = sorted(set(section_files) - set(mapping))
@@ -265,12 +392,20 @@ def main():
                         help="report what would change without writing")
     parser.add_argument("--sections-dir", type=Path, default=SECTIONS_DIR)
     parser.add_argument("--mapping-dir", type=Path, default=MAPPING_DIR)
+    parser.add_argument(
+        "--tools-tsv",
+        type=Path,
+        default=None,
+        help="curated tools TSV with suite summaries "
+             f"(default: {CURATED_TOOLS_TSV})",
+    )
     args = parser.parse_args()
     fill_tab(
         args.tab,
         sections_dir=args.sections_dir,
         mapping_dir=args.mapping_dir,
         dry_run=args.dry_run,
+        tools_tsv=args.tools_tsv,
     )
 
 

@@ -201,6 +201,81 @@ def test_workflows_tab_created_after_overview():
     print("test_workflows_tab_created_after_overview OK")
 
 
+def test_tool_summary_from_curated_tools_tsv():
+    """Suite summary from curated_tools.tsv is placed above existing links."""
+    fts.TABS["tools"] = ("_tools.yml", "tools.tsv", "Tools")
+    with tempfile.TemporaryDirectory() as d:
+        tmp = Path(d)
+        sections, mappings = make_env(
+            tmp,
+            master=textwrap.dedent("""\
+                id: tools
+                title: Community curated tools
+                tabs:
+                - id: t
+                  title: T
+                  content:
+                  - title_md: alpha
+                    description_md: |-
+                      nan
+                       (Tool usage: 12)
+                      <ul>
+                        <li><a href="{{ galaxy_base_url }}/?tool_id=alpha_1">alpha_1</a></li>
+                      </ul>
+                """),
+            tsv="name\tsection\tsubsection\nalpha\tlcms\ttools\n")
+        resources = tmp / "resources"
+        resources.mkdir()
+        (resources / "curated_tools.tsv").write_text(
+            "Suite ID\tDescription\tbio.tool ID\tbio.tool name\tbio.tool description\n"
+            "alpha\tOverall alpha suite summary\t\t\t\n"
+            "beta\t\tbeta\tBeta\tBeta bio.tool summary\n"
+            "gamma\t\tother\tOther\tWrong bio.tool summary\n",
+            encoding="utf-8",
+        )
+        run(sections, mappings)
+        tab = tab_of(sections / "2_LCMS.yml")
+        item = tab["content"]["subsections"][0]["content"][0]
+        desc = item["description_md"]
+        assert desc.startswith("Overall alpha suite summary"), desc
+        assert "nan" not in desc, desc
+        assert "(Tool usage: 12)" in desc, desc
+        assert "alpha_1" in desc, desc
+
+        # Second pass must produce the same result.
+        first = (sections / "2_LCMS.yml").read_text()
+        run(sections, mappings)
+        assert (sections / "2_LCMS.yml").read_text() == first
+
+        summaries = fts.load_tool_summaries(resources / "curated_tools.tsv")
+        assert summaries["alpha"] == "Overall alpha suite summary"
+        assert summaries["beta"] == "Beta bio.tool summary"
+        assert "gamma" not in summaries
+    print("test_tool_summary_from_curated_tools_tsv OK")
+
+
+def test_tool_summary_replaces_existing_summary_without_duplication():
+    items = {
+        "beta": [
+            {
+                "title_md": "beta",
+                "description_md": (
+                    "Old summary\n (Tool usage: 3)\n"
+                    '<ul>\n  <li><a href="x">beta_1</a></li>\n</ul>'
+                ),
+            }
+        ]
+    }
+    seq = fts.build_subsections_seq(
+        items, tool_summaries={"beta": "New beta summary"}
+    )
+    desc = seq["subsections"][0]["content"][0]["description_md"]
+    assert desc.startswith("New beta summary\n (Tool usage: 3)"), desc
+    assert "Old summary" not in desc, desc
+    assert "beta_1" in desc, desc
+    print("test_tool_summary_replaces_existing_summary_without_duplication OK")
+
+
 if __name__ == "__main__":
     test_happy_path()
     test_extra_fields_and_duplicate_titles()
@@ -209,4 +284,6 @@ if __name__ == "__main__":
     test_unknown_section_raises()
     test_multiline_description_kept()
     test_workflows_tab_created_after_overview()
+    test_tool_summary_from_curated_tools_tsv()
+    test_tool_summary_replaces_existing_summary_without_duplication()
     print("\nAll tests passed.")
