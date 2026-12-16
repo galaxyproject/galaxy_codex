@@ -69,6 +69,35 @@ TABS = {
     "tutorials": ("_tutorials.yml", "tutorials.tsv", "Tutorials"),
 }
 
+# Canonical order for standard tabs within a section or nested tab group.
+TAB_ORDER = {
+    "overview": 0,
+    "tools": 1,
+    "workflows": 2,
+    "tutorials": 3,
+}
+
+
+def order_standard_tabs(tabs):
+    """Return tabs with standard tabs in canonical display order.
+
+    Standard tabs are ordered Overview / Tools / Workflows / Tutorials.
+    Non-standard tabs keep their relative order after the standard tabs.
+    """
+    ranked = sorted(
+        enumerate(tabs),
+        key=lambda pair: (
+            TAB_ORDER.get(pair[1].get("id"), len(TAB_ORDER)),
+            pair[0],
+        ),
+    )
+    if [t.get("id") for t in tabs] == [t.get("id") for _, t in ranked]:
+        return tabs
+    ordered = CommentedSeq()
+    for _, tab in ranked:
+        ordered.append(tab)
+    return ordered
+
 def normalize_name(name):
     """Collapse all whitespace runs to single spaces for name matching.
 
@@ -336,6 +365,7 @@ def update_section(path, subsections, tab_id, tab_title, dry_run,
         return f"would {note}: {counts}"
 
     tab["content"] = new_content
+    data["tabs"] = order_standard_tabs(tabs)
     with open(path, "w") as fh:
         ryaml.dump(data, fh)
     return note
@@ -418,6 +448,7 @@ def update_embedded_tab(path, parent_section_id, outer_tab_id, kind,
         nested_tabs.append(nested)
     nested["title"] = tab_title
     nested["content"] = build_subsections_seq(subsections, tool_summaries)
+    content["tabs"] = order_standard_tabs(nested_tabs)
 
     note = f"{'created' if created else 'updated'} nested tab " \
            f"{outer_tab_id!r}/{kind}"

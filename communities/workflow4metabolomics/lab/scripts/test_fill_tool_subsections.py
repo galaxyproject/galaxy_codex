@@ -359,7 +359,10 @@ def make_embedded_env(tmp):
     (mappings / "workflows.tsv").write_text(
         "name\tsection\tsubsection\nwf one\tlcms\tpreprocessing\n")
     (mappings / "tutorials.tsv").write_text(
-        "name\tsection\tsubsection\ntut one\tgcms\tannotation\n")
+        "name\tsection\tsubsection\n"
+        "tut one\tlcms\tannotation\n"
+        "tut one\tgcms\tannotation\n"
+    )
     (resources / "curated_tools.tsv").write_text(
         "Suite ID\tDescription\n"
         "alpha\tAlpha summary\n"
@@ -404,20 +407,33 @@ def test_embedded_tabs_updated_in_place():
         assert list(gcms_tools) == ["annotation"]
         assert gcms_tools["annotation"]["content"][0]["title_md"] == "beta"
 
-        # Workflows and tutorials are added/preserved without touching tools.
-        fts.TABS["workflows"] = (
-            "_workflows.yml", "workflows.tsv", "Workflows")
-        fts.fill_tab("workflows", **kw)
+        # Tutorials and workflows are added/preserved without touching tools,
+        # and the nested tab order stays Overview/Tools/Workflows/Tutorials
+        # regardless of the order in which the script is run.
         fts.TABS["tutorials"] = (
             "_tutorials.yml", "tutorials.tsv", "Tutorials")
         fts.fill_tab("tutorials", **kw)
         data = __import__("yaml").safe_load(
             (sections / "1_data_analysis.yml").read_text())
         lcms_tabs = _nested_tabs_by_id(data["tabs"][0])
-        assert list(lcms_tabs) == ["overview", "tools", "workflows"]
+        assert list(lcms_tabs) == ["overview", "tools", "tutorials"]
+        lcms_tutorials = _subsections_by_id(lcms_tabs["tutorials"])
+        assert lcms_tutorials["annotation"]["content"][0]["button_link"] == (
+            "https://training.galaxyproject.org/x")
+        fts.TABS["workflows"] = (
+            "_workflows.yml", "workflows.tsv", "Workflows")
+        fts.fill_tab("workflows", **kw)
+        data = __import__("yaml").safe_load(
+            (sections / "1_data_analysis.yml").read_text())
+        lcms_tabs = _nested_tabs_by_id(data["tabs"][0])
+        assert list(lcms_tabs) == [
+            "overview", "tools", "workflows", "tutorials"]
         lcms_workflows = _subsections_by_id(lcms_tabs["workflows"])
         assert lcms_workflows["preprocessing"]["content"][0]["button_link"] == (
             "http://wf")
+        lcms_tutorials = _subsections_by_id(lcms_tabs["tutorials"])
+        assert lcms_tutorials["annotation"]["content"][0]["button_link"] == (
+            "https://training.galaxyproject.org/x")
         gcms_tabs = _nested_tabs_by_id(data["tabs"][1])
         assert list(gcms_tabs) == ["overview", "tools", "tutorials"]
         gcms_tutorials = _subsections_by_id(gcms_tabs["tutorials"])
