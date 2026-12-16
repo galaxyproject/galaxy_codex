@@ -276,6 +276,182 @@ def test_tool_summary_replaces_existing_summary_without_duplication():
     print("test_tool_summary_replaces_existing_summary_without_duplication OK")
 
 
+def make_embedded_env(tmp):
+    sections = tmp / "sections"
+    mappings = tmp / "mappings"
+    resources = tmp / "resources"
+    sections.mkdir(parents=True)
+    mappings.mkdir()
+    resources.mkdir()
+    write(sections / "1b_data_analysis.yml", """\
+        id: data_analysis
+        title: Data Analysis
+        tabs:
+        - id: lcms
+          title: LC-MS
+          heading_md: ""
+          content:
+            subsections:
+            - id: overview
+              title: Overview
+              content:
+              - title_md: About LC-MS data analysis
+                description_md: "**Placeholder:** LC-MS overview"
+        - id: gcms
+          title: GC-MS
+          heading_md: ""
+          content:
+            subsections:
+            - id: overview
+              title: Overview
+              content:
+              - title_md: About GC-MS data analysis
+                description_md: "**Placeholder:** GC-MS overview"
+        """)
+    write(sections / "_tools.yml", """\
+        id: tools
+        title: tools
+        tabs:
+        - id: t
+          title: T
+          content:
+          - title_md: alpha
+            description_md: |-
+              nan
+               (Tool usage: 5)
+              <ul><li>alpha_1</li></ul>
+          - title_md: beta
+            description_md: desc beta
+        """)
+    write(sections / "_workflows.yml", """\
+        id: workflows
+        title: workflows
+        tabs:
+        - id: t
+          title: T
+          content:
+          - title_md: wf one
+            description_md: workflow description
+            button_link: http://wf
+            button_tip: View workflow
+            button_icon: view
+        """)
+    write(sections / "_tutorials.yml", """\
+        id: tutorials
+        title: tutorials
+        tabs:
+        - id: t
+          title: T
+          content:
+          - title_md: tut one
+            description_md: tutorial description
+            button_link: https://training.galaxyproject.org/x
+            button_tip: View tutorial
+            button_icon: tutorial
+        """)
+    (mappings / "tools.tsv").write_text(
+        "name\tsection\tsubsection\n"
+        "alpha\tlcms\tpreprocessing\n"
+        "beta\tgcms\tannotation\n"
+    )
+    (mappings / "workflows.tsv").write_text(
+        "name\tsection\tsubsection\nwf one\tlcms\tpreprocessing\n")
+    (mappings / "tutorials.tsv").write_text(
+        "name\tsection\tsubsection\ntut one\tgcms\tannotation\n")
+    (resources / "curated_tools.tsv").write_text(
+        "Suite ID\tDescription\n"
+        "alpha\tAlpha summary\n"
+        "beta\tBeta summary\n"
+    )
+    return sections, mappings, resources
+
+
+def _subsections_by_id(tab):
+    return {s["id"]: s for s in tab["content"]["subsections"]}
+
+
+def test_embedded_tabs_updated_in_place():
+    fts.TABS["tools"] = ("_tools.yml", "tools.tsv", "Tools")
+    with tempfile.TemporaryDirectory() as d:
+        tmp = Path(d)
+        sections, mappings, resources = make_embedded_env(tmp)
+        kw = dict(sections_dir=sections, mapping_dir=mappings, dry_run=False,
+                  tools_tsv=resources / "curated_tools.tsv")
+        fts.fill_tab("tools", **kw)
+        data = __import__("yaml").safe_load(
+            (sections / "1b_data_analysis.yml").read_text())
+        assert [t["id"] for t in data["tabs"]] == ["lcms", "gcms"]
+        assert [t["title"] for t in data["tabs"]] == ["LC-MS", "GC-MS"]
+        assert "nested-tabs" not in (data["tabs"][0]["heading_md"] or "")
+        lcms = _subsections_by_id(data["tabs"][0])
+        assert list(lcms) == ["overview", "preprocessing"]
+        assert lcms["overview"]["content"][0]["description_md"] == (
+            "**Placeholder:** LC-MS overview")
+        assert lcms["preprocessing"]["title"] == "Tools: Preprocessing"
+        desc = lcms["preprocessing"]["content"][0]["description_md"]
+        assert desc.startswith("Alpha summary"), desc
+        assert "nan" not in desc
+        gcms = _subsections_by_id(data["tabs"][1])
+        assert list(gcms) == ["overview", "annotation"]
+        assert gcms["annotation"]["content"][0]["title_md"] == "beta"
+
+        # Workflows and tutorials are added/preserved without touching tools.
+        fts.TABS["workflows"] = (
+            "_workflows.yml", "workflows.tsv", "Workflows")
+        fts.fill_tab("workflows", **kw)
+        fts.TABS["tutorials"] = (
+            "_tutorials.yml", "tutorials.tsv", "Tutorials")
+        fts.fill_tab("tutorials", **kw)
+        data = __import__("yaml").safe_load(
+            (sections / "1b_data_analysis.yml").read_text())
+        lcms = _subsections_by_id(data["tabs"][0])
+        assert list(lcms) == ["overview", "preprocessing", "workflows"]
+        assert lcms["workflows"]["title"] == "Workflows"
+        assert lcms["workflows"]["content"][0]["button_link"] == "http://wf"
+        gcms = _subsections_by_id(data["tabs"][1])
+        assert list(gcms) == ["overview", "annotation", "tutorials"]
+        assert gcms["tutorials"]["title"] == "Tutorials"
+        assert gcms["tutorials"]["content"][0]["button_link"] == (
+            "https://training.galaxyproject.org/x")
+
+        # Re-running one tab is idempotent.
+        first = (sections / "1b_data_analysis.yml").read_text()
+        fts.fill_tab("tools", **kw)
+        assert (sections / "1b_data_analysis.yml").read_text() == first
+        # Restore TABS for the other tests.
+        fts.TABS["tools"] = ("_tools.yml", "tools.tsv", "Tools")
+        fts.TABS["workflows"] = (
+            "_workflows.yml", "workflows.tsv", "Workflows")
+        fts.TABS["tutorials"] = (
+            "_tutorials.yml", "tutorials.tsv", "Tutorials")
+    print("test_embedded_tabs_updated_in_place OK")
+
+
+def test_embedded_section_overlap_raises():
+    fts.TABS["tools"] = ("_tools.yml", "tools.tsv", "Tools")
+    with tempfile.TemporaryDirectory() as d:
+        tmp = Path(d)
+        sections, mappings, resources = make_embedded_env(tmp)
+        # Add a legacy top-level section file with id lcms -> ambiguous.
+        write(sections / "2_LCMS.yml", """\
+            id: lcms
+            title: LC/MS data analysis
+            tabs:
+            - id: overview
+              title: Overview
+              heading_md: ""
+            """)
+        try:
+            fts.fill_tab(
+                "tools", sections_dir=sections, mapping_dir=mappings,
+                tools_tsv=resources / "curated_tools.tsv")
+        except SystemExit as e:
+            assert "both exist as section files and as tab ids" in str(e), str(e)
+        else:
+            raise AssertionError("expected SystemExit for overlapping ids")
+    print("test_embedded_section_overlap_raises OK")
+
+
 if __name__ == "__main__":
     test_happy_path()
     test_extra_fields_and_duplicate_titles()
@@ -286,4 +462,6 @@ if __name__ == "__main__":
     test_workflows_tab_created_after_overview()
     test_tool_summary_from_curated_tools_tsv()
     test_tool_summary_replaces_existing_summary_without_duplication()
+    test_embedded_tabs_updated_in_place()
+    test_embedded_section_overlap_raises()
     print("\nAll tests passed.")

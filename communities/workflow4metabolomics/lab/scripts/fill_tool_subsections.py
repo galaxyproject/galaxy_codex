@@ -3,8 +3,15 @@
 
 Reads a master item list (e.g. sections/_tools.yml) and a classification
 table (e.g. mappings/tools.tsv) and rewrites the ``content`` of the given
-tab in each numbered section file (e.g. sections/2_LCMS.yml) as a
-``subsections`` mapping, grouping the accordion items per subsection.
+tab in each section file as a ``subsections`` mapping, grouping the
+accordion items per subsection.
+
+Mapping rows normally use the section id (e.g. ``fiams``). If a mapping
+section key matches a tab id inside a section instead (e.g. ``lcms`` and
+``gcms`` tabs of the ``data_analysis`` section), the script updates the
+``subsections`` of that tab in place: overview content is preserved, tool
+subsections are replaced on ``--tab tools``, and the workflows/tutorials
+subsections are replaced on ``--tab workflows`` / ``--tab tutorials``.
 
 For the ``tools`` tab the overall tool-suite summary is read from the
 ``Description`` column (falling back to ``bio.tool description``) of the
@@ -62,6 +69,9 @@ TABS = {
     "workflows": ("_workflows.yml", "workflows.tsv", "Workflows"),
     "tutorials": ("_tutorials.yml", "tutorials.tsv", "Tutorials"),
 }
+
+# Subsections in an embedded tab that are not part of the tools group.
+RESERVED_EMBEDDED_SUBSECTIONS = ("overview", "workflows", "tutorials")
 
 
 def normalize_name(name):
@@ -174,7 +184,7 @@ def add_tool_summary(description, summary):
         prefix = description[: match.start()]
         if normalize_name(prefix).casefold() == summary.casefold():
             return description
-        separator = prefix[len(prefix.rstrip()) :] or "\n "
+        separator = prefix[len(prefix.rstrip()):] or "\n "
         return f"{summary}{separator}{description[match.start():]}"
 
     stripped = description.strip()
@@ -250,30 +260,39 @@ def load_mapping(items, mapping_file, master_file):
     return mapping
 
 
+def build_subsection(sub_id, sub_items, title=None, tool_summaries=None):
+    """Build one ruamel CommentedMap for a subsection."""
+    subsection = CommentedMap()
+    subsection["id"] = sub_id
+    subsection["title"] = title or sub_id.replace("_", " ").capitalize()
+    content_seq = CommentedSeq()
+    for item in sub_items:
+        item_map = CommentedMap()
+        for key, value in item.items():
+            if key == "description_md":
+                if tool_summaries:
+                    suite_id = normalize_suite_id(item.get("title_md", ""))
+                    summary = tool_summaries.get(suite_id)
+                    value = add_tool_summary(value, summary)
+                if isinstance(value, str):
+                    value = "\n".join(
+                        line.rstrip() for line in value.splitlines())
+                if "\n" in str(value):
+                    # Keep real line breaks as a literal block scalar
+                    # instead of ruamel's quoted one-line dump.
+                    value = LiteralScalarString(value)
+            item_map[key] = value
+        content_seq.append(item_map)
+    subsection["content"] = content_seq
+    return subsection
+
+
 def build_subsections_seq(subsections, tool_summaries=None):
     """Build a ruamel CommentedMap for a tab's `content` value."""
     seq = CommentedSeq()
     for sub_id, sub_items in subsections.items():
-        subsection = CommentedMap()
-        subsection["id"] = sub_id
-        subsection["title"] = sub_id.replace("_", " ").capitalize()
-        content_seq = CommentedSeq()
-        for item in sub_items:
-            item_map = CommentedMap()
-            for key, value in item.items():
-                if key == "description_md":
-                    if tool_summaries:
-                        suite_id = normalize_suite_id(item.get("title_md", ""))
-                        summary = tool_summaries.get(suite_id)
-                        value = add_tool_summary(value, summary)
-                    if "\n" in str(value):
-                        # Keep real line breaks as a literal block scalar
-                        # instead of ruamel's quoted one-line dump.
-                        value = LiteralScalarString(value)
-                item_map[key] = value
-            content_seq.append(item_map)
-        subsection["content"] = content_seq
-        seq.append(subsection)
+        seq.append(build_subsection(
+            sub_id, sub_items, tool_summaries=tool_summaries))
     wrapper = CommentedMap()
     wrapper["subsections"] = seq
     return wrapper
@@ -281,7 +300,7 @@ def build_subsections_seq(subsections, tool_summaries=None):
 
 def update_section(path, subsections, tab_id, tab_title, dry_run,
                    tool_summaries=None):
-    """Rewrite one tab's content of one section file. Return status."""
+    """Rewrite one top-level tab's content of one section file."""
     ryaml = YAML()
     ryaml.preserve_quotes = True
     ryaml.width = 1000  # keep long single-line descriptions unwrapped
@@ -327,14 +346,21 @@ def update_section(path, subsections, tab_id, tab_title, dry_run,
     return note
 
 
-def collect_section_files(sections_dir):
-    """Map section id -> file path for all non-master section files."""
+def collect_targets(sections_dir):
+    """Return section_files and tab_targets maps for a sections directory.
+
+    ``section_files`` maps section ids to files. ``tab_targets`` maps outer
+    tab ids (such as the ``lcms`` / ``gcms`` tabs of ``data_analysis``) to
+    (file path, parent section id).
+    """
     section_files = {}
+    tab_targets = {}
     for path in sorted(sections_dir.glob("*.yml")):
         if path.name.startswith(DATA_PREFIX):
             continue
         with open(path) as fh:
-            section_id = (yaml.safe_load(fh) or {}).get("id")
+            data = yaml.safe_load(fh) or {}
+        section_id = data.get("id")
         if not section_id:
             raise ValueError(f"{path.name}: no `id` key")
         if section_id in section_files:
@@ -342,7 +368,108 @@ def collect_section_files(sections_dir):
                 f"duplicate section id {section_id!r} in "
                 f"{section_files[section_id].name} and {path.name}")
         section_files[section_id] = path
-    return section_files
+        standard_tabs = set(TABS) | {"overview"}
+        for tab in data.get("tabs") or []:
+            tab_id = tab.get("id")
+            if not tab_id or tab_id in standard_tabs:
+                continue
+            if (tab_id in tab_targets
+                    and tab_targets[tab_id][0] != path):
+                other_path, other_section = tab_targets[tab_id]
+                raise ValueError(
+                    f"duplicate tab id {tab_id!r} in section "
+                    f"{other_section!r} ({other_path.name}) and "
+                    f"{section_id!r} ({path.name})")
+            tab_targets[tab_id] = (path, section_id)
+    return section_files, tab_targets
+
+
+def _flatten_subsection_items(subsections):
+    items = []
+    for sub_items in subsections.values():
+        for item in sub_items:
+            if item not in items:
+                items.append(item)
+    return items
+
+
+def update_embedded_tab(path, parent_section_id, outer_tab_id, kind,
+                        subsections, dry_run, tab_title,
+                        tool_summaries=None):
+    """Update one kind of content inside an outer tab's subsections."""
+    ryaml = YAML()
+    ryaml.preserve_quotes = True
+    ryaml.width = 1000
+    with open(path) as fh:
+        data = ryaml.load(fh)
+
+    tabs = data.get("tabs") or []
+    outer = next(
+        (t for t in tabs if t.get("id") == outer_tab_id), None)
+    if outer is None:
+        raise ValueError(
+            f"{path.name}: outer tab {outer_tab_id!r} not found in "
+            f"section {parent_section_id!r}")
+
+    content = outer.get("content")
+    if not isinstance(content, dict) or "subsections" not in content:
+        content = CommentedMap()
+        content["subsections"] = CommentedSeq()
+        outer["content"] = content
+    existing_seq = content.get("subsections") or CommentedSeq()
+
+    overview = None
+    existing_tools = []
+    workflows = None
+    tutorials = None
+    for sub in existing_seq:
+        sub_id = sub.get("id")
+        if sub_id == "overview":
+            overview = sub
+        elif sub_id == "workflows":
+            workflows = sub
+        elif sub_id == "tutorials":
+            tutorials = sub
+        else:
+            existing_tools.append(sub)
+
+    if kind == "tools":
+        new_tools = []
+        for sub_id, sub_items in subsections.items():
+            display = sub_id.replace("_", " ").capitalize()
+            title = "Tools" if sub_id == "tools" else f"Tools: {display}"
+            new_tools.append(build_subsection(
+                sub_id, sub_items, title=title,
+                tool_summaries=tool_summaries))
+        note = f"updated embedded tab {outer_tab_id!r} tools"
+    else:
+        new_tools = existing_tools
+        flat_items = _flatten_subsection_items(subsections)
+        new_sub = build_subsection(kind, flat_items, title=tab_title)
+        if kind == "workflows":
+            workflows = new_sub
+        else:
+            tutorials = new_sub
+        note = f"updated embedded tab {outer_tab_id!r} {kind}"
+
+    if dry_run:
+        counts = {k: len(v) for k, v in subsections.items()}
+        return f"would {note}: {counts}"
+
+    new_seq = CommentedSeq()
+    if overview is not None:
+        new_seq.append(overview)
+    for sub in new_tools:
+        new_seq.append(sub)
+    if workflows is not None:
+        new_seq.append(workflows)
+    if tutorials is not None:
+        new_seq.append(tutorials)
+    content["subsections"] = new_seq
+
+    with open(path, "w") as fh:
+        ryaml.dump(data, fh)
+    return note
 
 
 def fill_tab(tab_id, sections_dir=SECTIONS_DIR, mapping_dir=MAPPING_DIR,
@@ -365,21 +492,38 @@ def fill_tab(tab_id, sections_dir=SECTIONS_DIR, mapping_dir=MAPPING_DIR,
 
     items = load_items(master_file)
     mapping = load_mapping(items, mapping_file, master_file)
-    section_files = collect_section_files(sections_dir)
+    section_files, tab_targets = collect_targets(sections_dir)
 
-    unknown_sections = sorted(set(mapping) - set(section_files))
+    overlap = sorted(set(mapping) & set(section_files) & set(tab_targets))
+    if overlap:
+        raise SystemExit(
+            "error: mapping section ids both exist as section files and "
+            "as tab ids: " + ", ".join(overlap))
+
+    unknown_sections = sorted(
+        set(mapping) - set(section_files) - set(tab_targets))
     if unknown_sections:
         raise SystemExit(
             "error: mapping references unknown section ids: "
             + ", ".join(unknown_sections))
 
+    used_parents = set()
     for section_id, subsections in mapping.items():
-        status = update_section(
-            section_files[section_id], subsections, tab_id, tab_title,
-            dry_run, tool_summaries=tool_summaries)
-        print(f"{section_files[section_id].name}: {status}")
+        if section_id in section_files:
+            path = section_files[section_id]
+            status = update_section(
+                path, subsections, tab_id, tab_title,
+                dry_run, tool_summaries=tool_summaries)
+            print(f"{path.name}: {status}")
+        else:
+            path, parent_id = tab_targets[section_id]
+            used_parents.add(parent_id)
+            status = update_embedded_tab(
+                path, parent_id, section_id, tab_id, subsections,
+                dry_run, tab_title, tool_summaries=tool_summaries)
+            print(f"{path.name}: {status}")
 
-    skipped = sorted(set(section_files) - set(mapping))
+    skipped = sorted(set(section_files) - set(mapping) - used_parents)
     for section_id in skipped:
         print(f"{section_files[section_id].name}: no mapping rows, untouched")
 
