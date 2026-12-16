@@ -1,0 +1,43 @@
+name: Update Workflow4Metabolomics community events
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Every Monday at 06:00 UTC
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: "w4m-events"
+  cancel-in-progress: false
+
+jobs:
+  update-events:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Install requirements
+        run: python -m pip install -r requirements.txt
+      - name: Update W4M and GTN events tabs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python communities/workflow4metabolomics/lab/scripts/update_events.py
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@v8
+        with:
+          commit-message: Update Workflow4Metabolomics community events
+          title: Update Workflow4Metabolomics community events
+          body: Automated update of the Workflow4Metabolomics events tabs in communities/workflow4metabolomics/lab/sections/7_community.yml from the W4M website and GTN events.
+          base: main
+          branch: workflow4metabolomics-events-update
+          delete-branch: true
+          add-paths: |
+            communities/workflow4metabolomics/lab/sections/7_community.yml
