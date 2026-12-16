@@ -9,9 +9,8 @@ accordion items per subsection.
 Mapping rows normally use the section id (e.g. ``fiams``). If a mapping
 section key matches a tab id inside a section instead (e.g. ``lcms`` and
 ``gcms`` tabs of the ``data_analysis`` section), the script updates the
-``subsections`` of that tab in place: overview content is preserved, tool
-subsections are replaced on ``--tab tools``, and the workflows/tutorials
-subsections are replaced on ``--tab workflows`` / ``--tab tutorials``.
+matching nested tab (``tools``, ``workflows`` or ``tutorials``) inside that
+tab's ``content.tabs`` group, preserving the other nested tabs.
 
 For the ``tools`` tab the overall tool-suite summary is read from the
 ``Description`` column (falling back to ``bio.tool description``) of the
@@ -69,10 +68,6 @@ TABS = {
     "workflows": ("_workflows.yml", "workflows.tsv", "Workflows"),
     "tutorials": ("_tutorials.yml", "tutorials.tsv", "Tutorials"),
 }
-
-# Subsections in an embedded tab that are not part of the tools group.
-RESERVED_EMBEDDED_SUBSECTIONS = ("overview", "workflows", "tutorials")
-
 
 def normalize_name(name):
     """Collapse all whitespace runs to single spaces for name matching.
@@ -384,19 +379,10 @@ def collect_targets(sections_dir):
     return section_files, tab_targets
 
 
-def _flatten_subsection_items(subsections):
-    items = []
-    for sub_items in subsections.values():
-        for item in sub_items:
-            if item not in items:
-                items.append(item)
-    return items
-
-
 def update_embedded_tab(path, parent_section_id, outer_tab_id, kind,
                         subsections, dry_run, tab_title,
                         tool_summaries=None):
-    """Update one kind of content inside an outer tab's subsections."""
+    """Update one nested tab inside an outer tab's ``content.tabs`` group."""
     ryaml = YAML()
     ryaml.preserve_quotes = True
     ryaml.width = 1000
@@ -412,60 +398,32 @@ def update_embedded_tab(path, parent_section_id, outer_tab_id, kind,
             f"section {parent_section_id!r}")
 
     content = outer.get("content")
-    if not isinstance(content, dict) or "subsections" not in content:
+    if not isinstance(content, dict) or "tabs" not in content:
         content = CommentedMap()
-        content["subsections"] = CommentedSeq()
+        content["tabs"] = CommentedSeq()
         outer["content"] = content
-    existing_seq = content.get("subsections") or CommentedSeq()
+    nested_tabs = content.get("tabs")
+    if nested_tabs is None:
+        nested_tabs = CommentedSeq()
+        content["tabs"] = nested_tabs
 
-    overview = None
-    existing_tools = []
-    workflows = None
-    tutorials = None
-    for sub in existing_seq:
-        sub_id = sub.get("id")
-        if sub_id == "overview":
-            overview = sub
-        elif sub_id == "workflows":
-            workflows = sub
-        elif sub_id == "tutorials":
-            tutorials = sub
-        else:
-            existing_tools.append(sub)
+    nested = next(
+        (t for t in nested_tabs if t.get("id") == kind), None)
+    created = nested is None
+    if created:
+        nested = CommentedMap()
+        nested["id"] = kind
+        nested["title"] = tab_title
+        nested["heading_md"] = ""
+        nested_tabs.append(nested)
+    nested["title"] = tab_title
+    nested["content"] = build_subsections_seq(subsections, tool_summaries)
 
-    if kind == "tools":
-        new_tools = []
-        for sub_id, sub_items in subsections.items():
-            display = sub_id.replace("_", " ").capitalize()
-            title = "Tools" if sub_id == "tools" else f"Tools: {display}"
-            new_tools.append(build_subsection(
-                sub_id, sub_items, title=title,
-                tool_summaries=tool_summaries))
-        note = f"updated embedded tab {outer_tab_id!r} tools"
-    else:
-        new_tools = existing_tools
-        flat_items = _flatten_subsection_items(subsections)
-        new_sub = build_subsection(kind, flat_items, title=tab_title)
-        if kind == "workflows":
-            workflows = new_sub
-        else:
-            tutorials = new_sub
-        note = f"updated embedded tab {outer_tab_id!r} {kind}"
-
+    note = f"{'created' if created else 'updated'} nested tab " \
+           f"{outer_tab_id!r}/{kind}"
     if dry_run:
         counts = {k: len(v) for k, v in subsections.items()}
         return f"would {note}: {counts}"
-
-    new_seq = CommentedSeq()
-    if overview is not None:
-        new_seq.append(overview)
-    for sub in new_tools:
-        new_seq.append(sub)
-    if workflows is not None:
-        new_seq.append(workflows)
-    if tutorials is not None:
-        new_seq.append(tutorials)
-    content["subsections"] = new_seq
 
     with open(path, "w") as fh:
         ryaml.dump(data, fh)

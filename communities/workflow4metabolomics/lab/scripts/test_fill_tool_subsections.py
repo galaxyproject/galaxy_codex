@@ -283,7 +283,7 @@ def make_embedded_env(tmp):
     sections.mkdir(parents=True)
     mappings.mkdir()
     resources.mkdir()
-    write(sections / "1b_data_analysis.yml", """\
+    write(sections / "1_data_analysis.yml", """\
         id: data_analysis
         title: Data Analysis
         tabs:
@@ -291,9 +291,10 @@ def make_embedded_env(tmp):
           title: LC-MS
           heading_md: ""
           content:
-            subsections:
+            tabs:
             - id: overview
               title: Overview
+              heading_md: ""
               content:
               - title_md: About LC-MS data analysis
                 description_md: "**Placeholder:** LC-MS overview"
@@ -301,9 +302,10 @@ def make_embedded_env(tmp):
           title: GC-MS
           heading_md: ""
           content:
-            subsections:
+            tabs:
             - id: overview
               title: Overview
+              heading_md: ""
               content:
               - title_md: About GC-MS data analysis
                 description_md: "**Placeholder:** GC-MS overview"
@@ -366,6 +368,10 @@ def make_embedded_env(tmp):
     return sections, mappings, resources
 
 
+def _nested_tabs_by_id(tab):
+    return {t["id"]: t for t in tab["content"]["tabs"]}
+
+
 def _subsections_by_id(tab):
     return {s["id"]: s for s in tab["content"]["subsections"]}
 
@@ -379,21 +385,24 @@ def test_embedded_tabs_updated_in_place():
                   tools_tsv=resources / "curated_tools.tsv")
         fts.fill_tab("tools", **kw)
         data = __import__("yaml").safe_load(
-            (sections / "1b_data_analysis.yml").read_text())
+            (sections / "1_data_analysis.yml").read_text())
         assert [t["id"] for t in data["tabs"]] == ["lcms", "gcms"]
         assert [t["title"] for t in data["tabs"]] == ["LC-MS", "GC-MS"]
-        assert "nested-tabs" not in (data["tabs"][0]["heading_md"] or "")
-        lcms = _subsections_by_id(data["tabs"][0])
-        assert list(lcms) == ["overview", "preprocessing"]
-        assert lcms["overview"]["content"][0]["description_md"] == (
+        lcms_tabs = _nested_tabs_by_id(data["tabs"][0])
+        assert list(lcms_tabs) == ["overview", "tools"]
+        assert lcms_tabs["overview"]["content"][0]["description_md"] == (
             "**Placeholder:** LC-MS overview")
-        assert lcms["preprocessing"]["title"] == "Tools: Preprocessing"
-        desc = lcms["preprocessing"]["content"][0]["description_md"]
+        lcms_tools = _subsections_by_id(lcms_tabs["tools"])
+        assert list(lcms_tools) == ["preprocessing"]
+        assert lcms_tools["preprocessing"]["title"] == "Preprocessing"
+        desc = lcms_tools["preprocessing"]["content"][0]["description_md"]
         assert desc.startswith("Alpha summary"), desc
         assert "nan" not in desc
-        gcms = _subsections_by_id(data["tabs"][1])
-        assert list(gcms) == ["overview", "annotation"]
-        assert gcms["annotation"]["content"][0]["title_md"] == "beta"
+        gcms_tabs = _nested_tabs_by_id(data["tabs"][1])
+        assert list(gcms_tabs) == ["overview", "tools"]
+        gcms_tools = _subsections_by_id(gcms_tabs["tools"])
+        assert list(gcms_tools) == ["annotation"]
+        assert gcms_tools["annotation"]["content"][0]["title_md"] == "beta"
 
         # Workflows and tutorials are added/preserved without touching tools.
         fts.TABS["workflows"] = (
@@ -403,21 +412,22 @@ def test_embedded_tabs_updated_in_place():
             "_tutorials.yml", "tutorials.tsv", "Tutorials")
         fts.fill_tab("tutorials", **kw)
         data = __import__("yaml").safe_load(
-            (sections / "1b_data_analysis.yml").read_text())
-        lcms = _subsections_by_id(data["tabs"][0])
-        assert list(lcms) == ["overview", "preprocessing", "workflows"]
-        assert lcms["workflows"]["title"] == "Workflows"
-        assert lcms["workflows"]["content"][0]["button_link"] == "http://wf"
-        gcms = _subsections_by_id(data["tabs"][1])
-        assert list(gcms) == ["overview", "annotation", "tutorials"]
-        assert gcms["tutorials"]["title"] == "Tutorials"
-        assert gcms["tutorials"]["content"][0]["button_link"] == (
+            (sections / "1_data_analysis.yml").read_text())
+        lcms_tabs = _nested_tabs_by_id(data["tabs"][0])
+        assert list(lcms_tabs) == ["overview", "tools", "workflows"]
+        lcms_workflows = _subsections_by_id(lcms_tabs["workflows"])
+        assert lcms_workflows["preprocessing"]["content"][0]["button_link"] == (
+            "http://wf")
+        gcms_tabs = _nested_tabs_by_id(data["tabs"][1])
+        assert list(gcms_tabs) == ["overview", "tools", "tutorials"]
+        gcms_tutorials = _subsections_by_id(gcms_tabs["tutorials"])
+        assert gcms_tutorials["annotation"]["content"][0]["button_link"] == (
             "https://training.galaxyproject.org/x")
 
         # Re-running one tab is idempotent.
-        first = (sections / "1b_data_analysis.yml").read_text()
+        first = (sections / "1_data_analysis.yml").read_text()
         fts.fill_tab("tools", **kw)
-        assert (sections / "1b_data_analysis.yml").read_text() == first
+        assert (sections / "1_data_analysis.yml").read_text() == first
         # Restore TABS for the other tests.
         fts.TABS["tools"] = ("_tools.yml", "tools.tsv", "Tools")
         fts.TABS["workflows"] = (

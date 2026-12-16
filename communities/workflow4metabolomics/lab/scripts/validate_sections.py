@@ -6,7 +6,17 @@ import glob
 import yaml
 from labs_engine.labs.lab_schema import LabSectionSchema
 
-NON_TOOL_SUBSECTIONS = {"overview", "workflows", "tutorials"}
+
+def walk_tabs(tabs, prefix=""):
+    """Yield (tab_path, subsections) for all tabs with subsection content."""
+    for tab in tabs:
+        tab_path = f"{prefix}{tab.id}"
+        content = tab.content
+        if isinstance(content, dict) and "subsections" in content:
+            yield tab_path, content["subsections"]
+        elif isinstance(content, dict) and "tabs" in content:
+            yield from walk_tabs(content["tabs"], prefix=f"{tab_path}/")
+
 
 total = 0
 for f in sorted(glob.glob("sections/[0-9]*.yml")):
@@ -14,24 +24,14 @@ for f in sorted(glob.glob("sections/[0-9]*.yml")):
     s = LabSectionSchema.model_validate(data)
     tab_reports = []
     tool_count = 0
-    for tab in s.tabs:
-        content = tab.content
-        if isinstance(content, dict) and "subsections" in content:
-            subs = [(x.id, len(x.content)) for x in content["subsections"]]
-            tab_reports.append((tab.id, subs))
-            tool_count += sum(
-                count for sub_id, count in subs
-                if sub_id not in NON_TOOL_SUBSECTIONS
-            )
+    for tab_path, subsections in walk_tabs(s.tabs):
+        subs = [(x.id, len(x.content)) for x in subsections]
+        tab_reports.append((tab_path, subs))
+        if tab_path == "tools" or tab_path.endswith("/tools"):
+            tool_count += sum(count for _, count in subs)
     if tab_reports:
-        if len(tab_reports) == 1 and tab_reports[0][0] == "tools":
-            subs = tab_reports[0][1]
-            n = sum(c for _, c in subs)
-            total += n
-            print(f"{f}: OK ({n} tool entries) {subs}")
-        else:
-            total += tool_count
-            print(f"{f}: OK (tabs with subsections) {tab_reports}")
+        total += tool_count
+        print(f"{f}: OK ({tool_count} tool entries) {tab_reports}")
     else:
         print(f"{f}: OK (no tools subsections)")
 print("total tool entries across sections:", total)
