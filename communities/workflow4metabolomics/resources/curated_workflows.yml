@@ -22,19 +22,19 @@
   - metabolomics
   - qcxms
   tools:
-  - qcxms_neutral_run
-  - qcxms_production_run
   - openbabel_compound_convert
+  - ctb_im_conformers
+  - xtb_molecular_optimization
+  - qcxms_production_run
+  - param_value_from_file
+  - tp_cat
+  - split_file_to_collection
+  - qcxms_neutral_run
+  - tp_cut_tool
+  - qcxms_getres
   - 'Remove failed runs
 
     __FILTER_FAILED_DATASETS__'
-  - qcxms_getres
-  - xtb_molecular_optimization
-  - split_file_to_collection
-  - ctb_im_conformers
-  - param_value_from_file
-  - tp_cut_tool
-  - tp_cat
   update_time: '2025-06-02'
   versions: 1
 - create_time: '2025-06-02'
@@ -58,12 +58,12 @@
   - galaxy
   - metabolomics
   tools:
-  - cardinal_mz_images
-  - cardinal_filtering
   - cardinal_quality_report
   - cardinal_data_exporter
   - Filter1
   - cardinal_spectra_plots
+  - cardinal_filtering
+  - cardinal_mz_images
   update_time: '2025-06-02'
   versions: 1
 - create_time: '2025-06-02'
@@ -94,15 +94,15 @@
   - noiseestimation
   - recalibration
   tools:
-  - mfassignr_recal
+  - mfassignr_recallist
   - mfassignr_kmdnoise
-  - mfassignr_findRecalSeries
-  - mfassignr_mfassign
   - mfassignr_mfassignCHO
+  - mfassignr_recal
   - mfassignr_snplot
   - mfassignr_isofiltr
+  - mfassignr_mfassign
   - mfassignr_histnoise
-  - mfassignr_recallist
+  - mfassignr_findRecalSeries
   update_time: '2025-06-02'
   versions: 1
 - create_time: '2025-06-02'
@@ -126,18 +126,18 @@
   - galaxy
   - metabolomics
   tools:
-  - cardinal_combine
-  - cardinal_mz_images
+  - cardinal_segmentations
+  - join_files_on_column_fuzzy
+  - cardinal_classification
+  - cardinal_preprocessing
+  - Summary_Statistics1
+  - Grep1
   - cardinal_quality_report
   - maldi_quant_peak_detection
-  - Summary_Statistics1
+  - cardinal_combine
   - maldi_quant_preprocessing
   - Filter1
-  - join_files_on_column_fuzzy
-  - Grep1
-  - cardinal_preprocessing
-  - cardinal_segmentations
-  - cardinal_classification
+  - cardinal_mz_images
   update_time: '2025-06-02'
   versions: 1
 - create_time: '2025-06-02'
@@ -145,12 +145,14 @@
   deprecated: false
   doi: null
   edam_operation:
-  - Peak detection
-  - Validation
   - Mass spectrum visualisation
-  - Chromatogram visualisation
-  - Chromatographic alignment
+  - Annotation
   - Label-free quantification
+  - Validation
+  - Spectral analysis
+  - Chromatographic alignment
+  - Peak detection
+  - Chromatogram visualisation
   - Data filtering
   edam_topic: []
   id: '1584'
@@ -168,19 +170,19 @@
   - galaxy
   - metabolomics
   tools:
-  - Univariate
-  - abims_xcms_retcor
-  - xcms_plot_chromatogram
-  - Batch_correction
-  - quality_metrics
-  - abims_CAMERA_annotateDiffreport
-  - wsdl_hmdb
   - abims_xcms_xcmsSet
-  - abims_xcms_group
   - abims_xcms_fillPeaks
+  - abims_xcms_retcor
+  - quality_metrics
+  - xcms_plot_chromatogram
+  - abims_CAMERA_annotateDiffreport
+  - Univariate
+  - Batch_correction
   - msnbase_readmsdata
-  - xcms_merge
   - generic_filter
+  - abims_xcms_group
+  - xcms_merge
+  - wsdl_hmdb
   update_time: '2025-06-02'
   versions: 1
 - create_time: '2025-06-02'
@@ -188,20 +190,20 @@
   deprecated: false
   doi: null
   edam_operation:
-  - Peak detection
-  - Mass spectrum visualisation
-  - Format validation
-  - Filtering
-  - Imputation
-  - Formatting
-  - Validation
-  - Correlation
-  - Chromatogram visualisation
-  - Chromatographic alignment
-  - Label-free quantification
-  - Clustering
-  - Data filtering
   - Standardisation and normalisation
+  - Label-free quantification
+  - Imputation
+  - Chromatographic alignment
+  - Chromatogram visualisation
+  - Filtering
+  - Clustering
+  - Mass spectrum visualisation
+  - Correlation
+  - Validation
+  - Formatting
+  - Peak detection
+  - Data filtering
+  - Format validation
   - Spectral library search
   edam_topic: []
   id: '1582'
@@ -221,94 +223,19 @@
   - galaxy
   - metabolomics
   tools:
-  - matchms_similarity
-  - abims_xcms_retcor
   - ramclustr
-  - abims_xcms_group
   - abims_xcms_xcmsSet
+  - abims_xcms_retcor
   - abims_xcms_fillPeaks
-  - matchms_formatter
   - riassigner
+  - matchms_similarity
+  - matchms_formatter
   - msnbase_readmsdata
-  - msconvert
+  - abims_xcms_group
   - xcms_merge
+  - msconvert
   update_time: '2025-06-02'
   versions: 1
-- create_time: '2025-05-29'
-  creators:
-  - workflow4metabolomics
-  deprecated: false
-  doi: null
-  edam_operation:
-  - Peak detection
-  - Validation
-  - Mass spectrum visualisation
-  - Chromatogram visualisation
-  - Chromatographic alignment
-  - Label-free quantification
-  - Data filtering
-  edam_topic: []
-  id: '677'
-  keep: true
-  latest_version: 2
-  license: MIT
-  link: https://workflowhub.eu/workflows/677?version=2
-  name: lcms-preprocessing/main
-  number_of_steps: 12
-  projects:
-  - Intergalactic Workflow Commission (IWC)
-  source: WorkflowHub
-  tags:
-  - metabolomics
-  tools:
-  - abims_xcms_retcor
-  - xcms_plot_chromatogram
-  - abims_xcms_group
-  - abims_xcms_xcmsSet
-  - checkFormat
-  - abims_CAMERA_annotateDiffreport
-  - abims_xcms_fillPeaks
-  - intens_check
-  - msnbase_readmsdata
-  - xcms_merge
-  update_time: '2026-05-14'
-  versions: 2
-- create_time: '2025-05-20'
-  creators:
-  - workflow4metabolomics
-  deprecated: false
-  doi: null
-  edam_operation:
-  - Peak detection
-  - Validation
-  - Mass spectrum visualisation
-  - Chromatogram visualisation
-  - Chromatographic alignment
-  - Label-free quantification
-  - Data filtering
-  edam_topic: []
-  id: '680'
-  keep: true
-  latest_version: 2
-  license: MIT
-  link: https://workflowhub.eu/workflows/680?version=2
-  name: gcms-metams/main
-  number_of_steps: 7
-  projects:
-  - Intergalactic Workflow Commission (IWC)
-  source: WorkflowHub
-  tags:
-  - metabolomics
-  tools:
-  - xcms_merge
-  - Multivariate
-  - xcms_plot_chromatogram
-  - abims_xcms_xcmsSet
-  - checkFormat
-  - msnbase_readmsdata
-  - metams_runGC
-  update_time: '2026-05-14'
-  versions: 2
 - create_time: '2025-04-28'
   creators:
   - Zargham Ahmad
@@ -336,15 +263,15 @@
   - metabolomics
   - qcxms
   tools:
-  - qcxms_neutral_run
-  - qcxms_production_run
   - openbabel_compound_convert
+  - ctb_im_conformers
+  - qcxms_production_run
+  - qcxms_neutral_run
+  - xtb_molecular_optimization
+  - qcxms_getres
   - 'Remove failed runs
 
     __FILTER_FAILED_DATASETS__'
-  - qcxms_getres
-  - xtb_molecular_optimization
-  - ctb_im_conformers
   update_time: '2026-05-13'
   versions: 3
 - create_time: '2024-06-06'
@@ -355,10 +282,10 @@
   deprecated: false
   doi: 10.48546/workflowhub.workflow.888.2
   edam_operation:
-  - Annotation
-  - Format validation
-  - Filtering
   - Standardisation and normalisation
+  - Annotation
+  - Filtering
+  - Format validation
   - Spectral library search
   edam_topic:
   - Compound libraries and screening
@@ -382,20 +309,20 @@
   - cheminformatics
   - metabolomics
   tools:
-  - matchms_convert
-  - matchms_filtering
-  - rem_complex
-  - use_theoretical_mz_annotations
-  - tabular_to_csv
   - matchms_subsetting
-  - recetox_msfinder
-  - csv_to_tabular
+  - matchms_filtering
+  - column_remove_by_header
+  - use_theoretical_mz_annotations
+  - matchms_metadata_export
   - msmetaenhancer
+  - matchms_convert
+  - recetox_msfinder
+  - tabular_to_csv
+  - csv_to_tabular
+  - rem_complex
+  - matchms_remove_key
   - matchms_add_key
   - tp_find_and_replace
-  - column_remove_by_header
-  - matchms_metadata_export
-  - matchms_remove_key
   update_time: '2026-06-25'
   versions: 2
 - create_time: '2022-03-14'
@@ -404,12 +331,14 @@
   deprecated: false
   doi: ''
   edam_operation:
-  - Peak detection
-  - Validation
   - Mass spectrum visualisation
-  - Chromatogram visualisation
-  - Chromatographic alignment
+  - Annotation
   - Label-free quantification
+  - Validation
+  - Spectral analysis
+  - Chromatographic alignment
+  - Peak detection
+  - Chromatogram visualisation
   - Data filtering
   edam_topic: []
   id: bcd348178335a19b
@@ -429,20 +358,20 @@
   - w4m
   - dda
   tools:
-  - mspurity_filterfragspectra
-  - mspurity_puritya
-  - mspurity_averagefragspectra
-  - abims_xcms_group
   - abims_xcms_xcmsSet
-  - abims_CAMERA_annotateDiffreport
-  - mspurity_spectralmatching
   - abims_xcms_fillPeaks
-  - mspurity_createdatabase
-  - mspurity_createmsp
+  - mspurity_puritya
   - mspurity_frag4feature
-  - msnbase_readmsdata
-  - xcms_merge
+  - mspurity_spectralmatching
+  - mspurity_createmsp
   - metfrag
+  - msnbase_readmsdata
+  - abims_CAMERA_annotateDiffreport
+  - mspurity_createdatabase
+  - mspurity_filterfragspectra
+  - abims_xcms_group
+  - xcms_merge
+  - mspurity_averagefragspectra
   update_time: '2026-06-25'
   versions: 6
 - create_time: '2021-10-07'
@@ -451,12 +380,12 @@
   deprecated: false
   doi: ''
   edam_operation:
-  - Peak detection
-  - Validation
   - Mass spectrum visualisation
-  - Chromatogram visualisation
-  - Chromatographic alignment
   - Label-free quantification
+  - Validation
+  - Chromatographic alignment
+  - Peak detection
+  - Chromatogram visualisation
   - Data filtering
   edam_topic: []
   id: 32f903738292a67f
@@ -475,10 +404,10 @@
   - w4m
   tools:
   - xcms_export_samplemetadata
-  - Multivariate
-  - xcms_plot_chromatogram
-  - metams_runGC
   - abims_xcms_xcmsSet
+  - xcms_plot_chromatogram
+  - Multivariate
+  - metams_runGC
   - msnbase_readmsdata
   - xcms_merge
   update_time: '2025-05-27'
@@ -488,12 +417,12 @@
   deprecated: false
   doi: ''
   edam_operation:
-  - Peak detection
-  - Validation
   - Mass spectrum visualisation
-  - Chromatogram visualisation
-  - Chromatographic alignment
   - Label-free quantification
+  - Validation
+  - Chromatographic alignment
+  - Peak detection
+  - Chromatogram visualisation
   - Data filtering
   edam_topic: []
   id: 192ff9aa79217899
@@ -510,11 +439,11 @@
   - metabolomics
   - '2024'
   tools:
-  - xcms_merge
-  - abims_xcms_group
   - abims_xcms_xcmsSet
-  - msnbase_readmsdata
   - metams_runGC
+  - msnbase_readmsdata
+  - abims_xcms_group
+  - xcms_merge
   update_time: '2024-08-03'
   versions: 0
 - create_time: '2023-03-22'
@@ -523,20 +452,20 @@
   deprecated: false
   doi: ''
   edam_operation:
-  - Peak detection
-  - Mass spectrum visualisation
-  - Format validation
-  - Filtering
-  - Imputation
-  - Formatting
-  - Validation
-  - Correlation
-  - Chromatogram visualisation
-  - Chromatographic alignment
-  - Label-free quantification
-  - Clustering
-  - Data filtering
   - Standardisation and normalisation
+  - Label-free quantification
+  - Imputation
+  - Chromatographic alignment
+  - Chromatogram visualisation
+  - Filtering
+  - Clustering
+  - Mass spectrum visualisation
+  - Correlation
+  - Validation
+  - Formatting
+  - Peak detection
+  - Data filtering
+  - Format validation
   - Spectral library search
   edam_topic: []
   id: 1407c1703f360f07
@@ -553,19 +482,19 @@
   - metabolomics
   - expospomics
   tools:
-  - cat1
-  - abims_xcms_retcor
   - ramclustr
-  - metams_runGC
-  - abims_xcms_group
   - abims_xcms_xcmsSet
+  - abims_xcms_retcor
   - abims_xcms_fillPeaks
-  - matchms
-  - matchms_formatter
   - riassigner
+  - matchms_formatter
+  - metams_runGC
   - msnbase_readmsdata
-  - msconvert
+  - abims_xcms_group
+  - matchms
   - xcms_merge
+  - cat1
+  - msconvert
   update_time: '2023-03-24'
   versions: 1
 - create_time: '2023-03-23'
@@ -574,13 +503,13 @@
   deprecated: false
   doi: ''
   edam_operation:
-  - Peak detection
   - Chromatographic alignment
-  - Label-free quantification
-  - Validation
-  - Data filtering
+  - Peak detection
   - Mass spectrum visualisation
   - Chromatogram visualisation
+  - Label-free quantification
+  - Data filtering
+  - Validation
   edam_topic: []
   id: cca13353d553319e
   keep: true
@@ -600,13 +529,13 @@
   - dda
   - '2023'
   tools:
-  - mspurity_filterfragspectra
-  - mspurity_averagefragspectra
+  - mspurity_frag4feature
   - mspurity_puritya
-  - abims_xcms_group
   - mspurity_spectralmatching
   - mspurity_createdatabase
-  - mspurity_frag4feature
+  - mspurity_filterfragspectra
+  - abims_xcms_group
+  - mspurity_averagefragspectra
   update_time: '2023-03-23'
   versions: 2
 - create_time: '2020-01-09'
@@ -614,12 +543,14 @@
   deprecated: false
   doi: ''
   edam_operation:
-  - Peak detection
-  - Validation
   - Mass spectrum visualisation
-  - Chromatogram visualisation
-  - Chromatographic alignment
+  - Annotation
   - Label-free quantification
+  - Validation
+  - Spectral analysis
+  - Chromatographic alignment
+  - Peak detection
+  - Chromatogram visualisation
   - Data filtering
   edam_topic: []
   id: 06fa7dd6eea42350
@@ -636,20 +567,20 @@
   - gtn
   - lcms
   tools:
-  - Univariate
-  - abims_xcms_retcor
-  - xcms_plot_chromatogram
-  - Batch_correction
-  - quality_metrics
-  - abims_xcms_group
   - abims_xcms_xcmsSet
-  - abims_CAMERA_annotateDiffreport
-  - wsdl_hmdb
+  - abims_xcms_retcor
   - abims_xcms_fillPeaks
+  - xcms_plot_chromatogram
   - abims_xcms_summary
+  - quality_metrics
   - msnbase_readmsdata
-  - xcms_merge
+  - abims_CAMERA_annotateDiffreport
+  - Batch_correction
+  - Univariate
+  - abims_xcms_group
   - generic_filter
+  - xcms_merge
+  - wsdl_hmdb
   update_time: '2021-04-23'
   versions: 4
 - create_time: '2020-12-08'
@@ -673,13 +604,13 @@
   - annotation
   - esi
   tools:
-  - mspurity_filterfragspectra
-  - mspurity_averagefragspectra
+  - mspurity_frag4feature
   - mspurity_puritya
   - mspurity_spectralmatching
-  - mspurity_createdatabase
   - mspurity_createmsp
-  - mspurity_frag4feature
+  - mspurity_createdatabase
+  - mspurity_filterfragspectra
+  - mspurity_averagefragspectra
   update_time: '2021-04-06'
   versions: 4
 - create_time: '2020-09-16'
@@ -687,12 +618,14 @@
   deprecated: false
   doi: ''
   edam_operation:
-  - Peak detection
-  - Validation
   - Mass spectrum visualisation
-  - Chromatogram visualisation
-  - Chromatographic alignment
+  - Annotation
   - Label-free quantification
+  - Validation
+  - Spectral analysis
+  - Chromatographic alignment
+  - Peak detection
+  - Chromatogram visualisation
   - Data filtering
   edam_topic: []
   id: 2ee479308227a926
@@ -714,16 +647,16 @@
   - meta-metabolomics
   - liquidchromatography-massspectrometry
   tools:
-  - abims_xcms_retcor
-  - Batch_correction
-  - quality_metrics
-  - abims_xcms_group
   - abims_xcms_xcmsSet
-  - abims_CAMERA_annotateDiffreport
+  - abims_xcms_retcor
   - abims_xcms_fillPeaks
+  - quality_metrics
   - msnbase_readmsdata
-  - xcms_merge
+  - abims_CAMERA_annotateDiffreport
+  - Batch_correction
+  - abims_xcms_group
   - generic_filter
+  - xcms_merge
   update_time: '2020-09-24'
   versions: 3
 - create_time: '2026-04-20'
@@ -731,20 +664,20 @@
   deprecated: false
   doi: ''
   edam_operation:
-  - Peak detection
-  - Mass spectrum visualisation
-  - Format validation
-  - Filtering
-  - Imputation
-  - Formatting
-  - Validation
-  - Correlation
-  - Chromatogram visualisation
-  - Chromatographic alignment
-  - Label-free quantification
-  - Clustering
-  - Data filtering
   - Standardisation and normalisation
+  - Label-free quantification
+  - Imputation
+  - Chromatographic alignment
+  - Chromatogram visualisation
+  - Filtering
+  - Clustering
+  - Mass spectrum visualisation
+  - Correlation
+  - Validation
+  - Formatting
+  - Peak detection
+  - Data filtering
+  - Format validation
   - Spectral library search
   edam_topic: []
   id: bc8f2b3ecdad343e
@@ -762,17 +695,17 @@
   - gc-ms
   - e5020
   tools:
-  - matchms_similarity
-  - abims_xcms_retcor
   - ramclustr
-  - abims_xcms_group
   - abims_xcms_xcmsSet
+  - abims_xcms_retcor
   - abims_xcms_fillPeaks
-  - matchms_formatter
   - riassigner
+  - matchms_similarity
+  - matchms_formatter
   - msnbase_readmsdata
-  - msconvert
+  - abims_xcms_group
   - xcms_merge
+  - msconvert
   update_time: '2026-04-20'
   versions: 1
 - create_time: '2026-03-27'
@@ -780,12 +713,14 @@
   deprecated: false
   doi: ''
   edam_operation:
-  - Peak detection
-  - Validation
   - Mass spectrum visualisation
-  - Chromatogram visualisation
-  - Chromatographic alignment
+  - Annotation
   - Label-free quantification
+  - Validation
+  - Spectral analysis
+  - Chromatographic alignment
+  - Peak detection
+  - Chromatogram visualisation
   - Data filtering
   edam_topic: []
   id: 1082e5b455f8f814
@@ -802,14 +737,14 @@
   - lc-ms
   - galaxy_training
   tools:
-  - abims_xcms_retcor
-  - xcms_plot_chromatogram
-  - abims_xcms_group
   - abims_xcms_xcmsSet
-  - abims_CAMERA_annotateDiffreport
+  - abims_xcms_retcor
   - abims_xcms_fillPeaks
+  - xcms_plot_chromatogram
   - abims_xcms_summary
   - msnbase_readmsdata
+  - abims_CAMERA_annotateDiffreport
+  - abims_xcms_group
   - xcms_merge
   update_time: '2026-03-27'
   versions: 4
@@ -818,12 +753,14 @@
   deprecated: false
   doi: ''
   edam_operation:
-  - Peak detection
-  - Validation
   - Mass spectrum visualisation
-  - Chromatogram visualisation
-  - Chromatographic alignment
+  - Annotation
   - Label-free quantification
+  - Validation
+  - Spectral analysis
+  - Chromatographic alignment
+  - Peak detection
+  - Chromatogram visualisation
   - Data filtering
   edam_topic: []
   id: 6704b925935564aa
@@ -838,14 +775,14 @@
   tags:
   - metabolomics
   tools:
-  - abims_xcms_retcor
-  - xcms_plot_chromatogram
-  - abims_xcms_group
   - abims_xcms_xcmsSet
-  - abims_CAMERA_annotateDiffreport
+  - abims_xcms_retcor
   - abims_xcms_fillPeaks
+  - xcms_plot_chromatogram
   - abims_xcms_summary
   - msnbase_readmsdata
+  - abims_CAMERA_annotateDiffreport
+  - abims_xcms_group
   - xcms_merge
   update_time: '2026-03-26'
   versions: 2
@@ -855,18 +792,18 @@
   deprecated: false
   doi: ''
   edam_operation:
-  - Peak detection
+  - Standardisation and normalisation
+  - Clustering
   - Imputation
-  - Conversion
   - Correlation
+  - Feature extraction
   - Alignment
   - Chromatographic alignment
-  - Feature extraction
-  - Clustering
+  - Peak detection
   - Quantification
-  - Format validation
   - Filtering
-  - Standardisation and normalisation
+  - Conversion
+  - Format validation
   - Spectral library search
   edam_topic: []
   id: 3086366b744e8da9
@@ -884,22 +821,22 @@
   - metabolomics
   - lc-esi-ms2viadia
   tools:
+  - ramclustr
+  - recetox_aplcms_compute_template
+  - riassigner
+  - matchms_formatter
+  - matchms_metadata_match
+  - thermo_raw_file_converter
   - recetox_aplcms_recover_weaker_signals
   - rename_annotated_feature
-  - ramclustr
-  - recetox_aplcms_generate_feature_table
-  - __SAMPLE_SHEET_TO_TABULAR__
-  - thermo_raw_file_converter
-  - matchms_formatter
-  - recetox_aplcms_compute_template
   - recetox_aplcms_align_features
-  - riassigner
-  - matchms_metadata_match
-  - matchms_spectral_similarity
-  - waveica
+  - __SAMPLE_SHEET_TO_TABULAR__
   - recetox_aplcms_correct_time
+  - recetox_aplcms_generate_feature_table
   - recetox_aplcms_compute_clusters
+  - matchms_spectral_similarity
   - recetox_aplcms_remove_noise
+  - waveica
   update_time: '2026-03-04'
   versions: 29
 - create_time: '2025-10-16'
@@ -908,12 +845,12 @@
   deprecated: false
   doi: ''
   edam_operation:
-  - Peak detection
-  - Validation
   - Mass spectrum visualisation
-  - Chromatogram visualisation
-  - Chromatographic alignment
   - Label-free quantification
+  - Validation
+  - Chromatographic alignment
+  - Peak detection
+  - Chromatogram visualisation
   - Data filtering
   edam_topic: []
   id: 5ede4dcba9bf9c66
@@ -933,13 +870,13 @@
   - gtn
   - metams
   tools:
-  - xcms_merge
-  - Multivariate
-  - xcms_plot_chromatogram
   - abims_xcms_xcmsSet
-  - checkFormat
-  - msnbase_readmsdata
+  - xcms_plot_chromatogram
+  - Multivariate
   - metams_runGC
+  - msnbase_readmsdata
+  - checkFormat
+  - xcms_merge
   update_time: '2025-10-17'
   versions: 1
 - create_time: '2025-10-16'
@@ -948,12 +885,14 @@
   deprecated: false
   doi: ''
   edam_operation:
-  - Peak detection
-  - Validation
   - Mass spectrum visualisation
-  - Chromatogram visualisation
-  - Chromatographic alignment
+  - Annotation
   - Label-free quantification
+  - Validation
+  - Spectral analysis
+  - Chromatographic alignment
+  - Peak detection
+  - Chromatogram visualisation
   - Data filtering
   edam_topic: []
   id: a3bbc1284efcd20c
@@ -973,15 +912,15 @@
   - xcms
   - gtn
   tools:
-  - abims_xcms_retcor
-  - xcms_plot_chromatogram
-  - abims_xcms_group
   - abims_xcms_xcmsSet
-  - checkFormat
-  - abims_CAMERA_annotateDiffreport
+  - abims_xcms_retcor
   - abims_xcms_fillPeaks
+  - xcms_plot_chromatogram
   - intens_check
   - msnbase_readmsdata
+  - abims_CAMERA_annotateDiffreport
+  - checkFormat
+  - abims_xcms_group
   - xcms_merge
   update_time: '2025-10-16'
   versions: 1
@@ -992,8 +931,8 @@
   deprecated: false
   doi: ''
   edam_operation:
-  - Format validation
   - Filtering
+  - Format validation
   - Spectral library search
   edam_topic: []
   id: 3358c516f5412e92
@@ -1010,13 +949,13 @@
   - gc-ms
   - exposomics
   tools:
-  - compose_text_param
-  - matchms_networking
   - matchms_formatter
-  - Filter1
+  - compose_text_param
   - matchms_metadata_match
   - tp_cat
+  - Filter1
   - matchms_spectral_similarity
+  - matchms_networking
   update_time: '2025-05-15'
   versions: 29
 - create_time: '2024-10-17'
@@ -1025,12 +964,12 @@
   deprecated: false
   doi: ''
   edam_operation:
-  - Peak detection
-  - Validation
   - Mass spectrum visualisation
-  - Chromatogram visualisation
-  - Chromatographic alignment
   - Label-free quantification
+  - Validation
+  - Chromatographic alignment
+  - Peak detection
+  - Chromatogram visualisation
   - Data filtering
   edam_topic: []
   id: 2179ba1c33f77f7e
@@ -1050,13 +989,13 @@
   - gtn
   - metams
   tools:
-  - xcms_merge
-  - Multivariate
-  - xcms_plot_chromatogram
   - abims_xcms_xcmsSet
-  - checkFormat
-  - msnbase_readmsdata
+  - xcms_plot_chromatogram
+  - Multivariate
   - metams_runGC
+  - msnbase_readmsdata
+  - checkFormat
+  - xcms_merge
   update_time: '2025-04-25'
   versions: 1
 - create_time: '2024-08-05'
@@ -1081,17 +1020,17 @@
   - gc-ms
   - metabolomics
   tools:
-  - qcxms_neutral_run
-  - qcxms_production_run
-  - openbabel_compound_convert
   - __FILTER_FAILED_DATASETS__
-  - xtb_molecular_optimization
-  - split_file_to_collection
+  - openbabel_compound_convert
   - ctb_im_conformers
-  - qcxms_getres
+  - xtb_molecular_optimization
+  - qcxms_production_run
   - param_value_from_file
-  - tp_cut_tool
   - tp_cat
+  - split_file_to_collection
+  - qcxms_neutral_run
+  - tp_cut_tool
+  - qcxms_getres
   update_time: '2024-08-12'
   versions: 2
 - create_time: '2024-05-17'
@@ -1116,27 +1055,114 @@
   - gc-ms
   - metabolomics
   tools:
-  - qcxms_neutral_run
-  - qcxms_production_run
-  - openbabel_compound_convert
   - __FILTER_FAILED_DATASETS__
+  - openbabel_compound_convert
+  - ctb_im_conformers
+  - qcxms_production_run
+  - qcxms_neutral_run
   - xtb_molecular_optimization
   - qcxms_getres
-  - ctb_im_conformers
   update_time: '2024-06-06'
   versions: 64
+- create_time: '2026-10-22'
+  creators:
+  - workflow4metabolomics
+  deprecated: false
+  doi: ''
+  edam_operation:
+  - Mass spectrum visualisation
+  - Label-free quantification
+  - Validation
+  - Chromatographic alignment
+  - Peak detection
+  - Chromatogram visualisation
+  - Data filtering
+  edam_topic: []
+  id: fcc61f54b6e442cc
+  keep: true
+  latest_version: 1
+  license: MIT
+  link: https://usegalaxy.org/published/workflow?id=fcc61f54b6e442cc
+  name: 'Mass spectrometry: GCMS with metaMS (release v0.3)'
+  number_of_steps: null
+  projects: []
+  source: https://usegalaxy.org
+  tags:
+  - metabolomics
+  - ms
+  - workflow4metabolomics
+  - gc-ms
+  - gtn
+  - metams
+  tools:
+  - abims_xcms_xcmsSet
+  - xcms_plot_chromatogram
+  - Multivariate
+  - metams_runGC
+  - msnbase_readmsdata
+  - checkFormat
+  - xcms_merge
+  update_time: '2026-10-22'
+  versions: 1
+- create_time: '2026-10-22'
+  creators:
+  - workflow4metabolomics
+  deprecated: false
+  doi: ''
+  edam_operation:
+  - Mass spectrum visualisation
+  - Annotation
+  - Label-free quantification
+  - Validation
+  - Spectral analysis
+  - Chromatographic alignment
+  - Peak detection
+  - Chromatogram visualisation
+  - Data filtering
+  edam_topic: []
+  id: a4b735a6e6b6086a
+  keep: true
+  latest_version: 1
+  license: MIT
+  link: https://usegalaxy.org/published/workflow?id=a4b735a6e6b6086a
+  name: 'Mass spectrometry: LC-MS preprocessing with XCMS (release v1.2)'
+  number_of_steps: null
+  projects: []
+  source: https://usegalaxy.org
+  tags:
+  - metabolomics
+  - ms
+  - lc-ms
+  - workflow4metabolomics
+  - xcms
+  - gtn
+  tools:
+  - abims_xcms_xcmsSet
+  - abims_xcms_retcor
+  - abims_xcms_fillPeaks
+  - xcms_plot_chromatogram
+  - intens_check
+  - msnbase_readmsdata
+  - abims_CAMERA_annotateDiffreport
+  - checkFormat
+  - abims_xcms_group
+  - xcms_merge
+  update_time: '2026-10-22'
+  versions: 1
 - create_time: '2025-05-29'
   creators:
   - workflow4metabolomics
   deprecated: false
   doi: ''
   edam_operation:
-  - Peak detection
-  - Validation
   - Mass spectrum visualisation
-  - Chromatogram visualisation
-  - Chromatographic alignment
+  - Annotation
   - Label-free quantification
+  - Validation
+  - Spectral analysis
+  - Chromatographic alignment
+  - Peak detection
+  - Chromatogram visualisation
   - Data filtering
   edam_topic: []
   id: 650f3eb7647b4508
@@ -1156,15 +1182,15 @@
   - xcms
   - gtn
   tools:
-  - abims_xcms_retcor
-  - xcms_plot_chromatogram
-  - abims_xcms_group
   - abims_xcms_xcmsSet
-  - checkFormat
-  - abims_CAMERA_annotateDiffreport
+  - abims_xcms_retcor
   - abims_xcms_fillPeaks
+  - xcms_plot_chromatogram
   - intens_check
   - msnbase_readmsdata
+  - abims_CAMERA_annotateDiffreport
+  - checkFormat
+  - abims_xcms_group
   - xcms_merge
   update_time: '2025-05-29'
   versions: 1
@@ -1174,12 +1200,12 @@
   deprecated: false
   doi: ''
   edam_operation:
-  - Peak detection
-  - Validation
   - Mass spectrum visualisation
-  - Chromatogram visualisation
-  - Chromatographic alignment
   - Label-free quantification
+  - Validation
+  - Chromatographic alignment
+  - Peak detection
+  - Chromatogram visualisation
   - Data filtering
   edam_topic: []
   id: b38215b4ba7a9793
@@ -1199,13 +1225,13 @@
   - gtn
   - metams
   tools:
-  - xcms_merge
-  - Multivariate
-  - xcms_plot_chromatogram
   - abims_xcms_xcmsSet
-  - checkFormat
-  - msnbase_readmsdata
+  - xcms_plot_chromatogram
+  - Multivariate
   - metams_runGC
+  - msnbase_readmsdata
+  - checkFormat
+  - xcms_merge
   update_time: '2025-05-26'
   versions: 1
 - create_time: '2024-09-19'
@@ -1214,12 +1240,14 @@
   deprecated: false
   doi: ''
   edam_operation:
-  - Peak detection
-  - Validation
   - Mass spectrum visualisation
-  - Chromatogram visualisation
-  - Chromatographic alignment
+  - Annotation
   - Label-free quantification
+  - Validation
+  - Spectral analysis
+  - Chromatographic alignment
+  - Peak detection
+  - Chromatogram visualisation
   - Data filtering
   edam_topic: []
   id: aeeaf3e06a13bc22
@@ -1239,14 +1267,14 @@
   - xcms
   - gtn
   tools:
-  - abims_xcms_retcor
-  - xcms_plot_chromatogram
-  - abims_xcms_group
   - abims_xcms_xcmsSet
-  - abims_CAMERA_annotateDiffreport
+  - abims_xcms_retcor
   - abims_xcms_fillPeaks
+  - xcms_plot_chromatogram
   - intens_check
   - msnbase_readmsdata
+  - abims_CAMERA_annotateDiffreport
+  - abims_xcms_group
   - xcms_merge
   update_time: '2025-04-25'
   versions: 1
@@ -1256,12 +1284,12 @@
   deprecated: false
   doi: ''
   edam_operation:
-  - Peak detection
-  - Validation
   - Mass spectrum visualisation
-  - Chromatogram visualisation
-  - Chromatographic alignment
   - Label-free quantification
+  - Validation
+  - Chromatographic alignment
+  - Peak detection
+  - Chromatogram visualisation
   - Data filtering
   edam_topic: []
   id: 3edd2957ecd26d6c
@@ -1281,13 +1309,13 @@
   - gtn
   - metams
   tools:
-  - xcms_merge
-  - Multivariate
-  - xcms_plot_chromatogram
   - abims_xcms_xcmsSet
-  - checkFormat
-  - msnbase_readmsdata
+  - xcms_plot_chromatogram
+  - Multivariate
   - metams_runGC
+  - msnbase_readmsdata
+  - checkFormat
+  - xcms_merge
   update_time: '2025-04-25'
   versions: 1
 - create_time: '2021-03-19'
@@ -1309,18 +1337,18 @@
   - metabolomics
   - galaxy-training-network
   tools:
-  - cardinal_combine
-  - cardinal_mz_images
+  - cardinal_segmentations
+  - join_files_on_column_fuzzy
+  - cardinal_preprocessing
+  - cardinal_classification
+  - Summary_Statistics1
+  - Grep1
   - cardinal_quality_report
   - maldi_quant_peak_detection
-  - Summary_Statistics1
+  - cardinal_combine
   - maldi_quant_preprocessing
   - Filter1
-  - join_files_on_column_fuzzy
-  - Grep1
-  - cardinal_preprocessing
-  - cardinal_segmentations
-  - cardinal_classification
+  - cardinal_mz_images
   update_time: '2021-03-19'
   versions: 0
 - create_time: '2021-03-19'
@@ -1328,12 +1356,14 @@
   deprecated: false
   doi: ''
   edam_operation:
-  - Peak detection
-  - Validation
   - Mass spectrum visualisation
-  - Chromatogram visualisation
-  - Chromatographic alignment
+  - Annotation
   - Label-free quantification
+  - Validation
+  - Spectral analysis
+  - Chromatographic alignment
+  - Peak detection
+  - Chromatogram visualisation
   - Data filtering
   edam_topic: []
   id: fa0243ff9b5ca997
@@ -1349,19 +1379,19 @@
   - metabolomics
   - galaxy-training-network
   tools:
-  - Univariate
-  - abims_xcms_retcor
-  - xcms_plot_chromatogram
-  - Batch_correction
-  - quality_metrics
-  - abims_xcms_group
   - abims_xcms_xcmsSet
-  - abims_CAMERA_annotateDiffreport
-  - wsdl_hmdb
+  - abims_xcms_retcor
   - abims_xcms_fillPeaks
+  - xcms_plot_chromatogram
+  - quality_metrics
   - msnbase_readmsdata
-  - xcms_merge
+  - abims_CAMERA_annotateDiffreport
+  - Batch_correction
+  - Univariate
+  - abims_xcms_group
   - generic_filter
+  - xcms_merge
+  - wsdl_hmdb
   update_time: '2021-03-19'
   versions: 0
 - create_time: '2021-03-19'
@@ -1383,12 +1413,12 @@
   - metabolomics
   - galaxy-training-network
   tools:
-  - cardinal_mz_images
-  - cardinal_filtering
   - cardinal_quality_report
   - cardinal_data_exporter
   - Filter1
   - cardinal_spectra_plots
+  - cardinal_filtering
+  - cardinal_mz_images
   update_time: '2021-03-19'
   versions: 0
 - create_time: '2019-10-30'
@@ -1396,12 +1426,14 @@
   deprecated: false
   doi: ''
   edam_operation:
-  - Peak detection
-  - Validation
   - Mass spectrum visualisation
-  - Chromatogram visualisation
-  - Chromatographic alignment
+  - Annotation
   - Label-free quantification
+  - Validation
+  - Spectral analysis
+  - Chromatographic alignment
+  - Peak detection
+  - Chromatogram visualisation
   - Data filtering
   edam_topic: []
   id: f9e5caaf08a450ec
@@ -1417,13 +1449,13 @@
   - metabolomics
   - lcms
   tools:
-  - abims_xcms_retcor
-  - xcms_plot_chromatogram
-  - abims_xcms_group
   - abims_xcms_xcmsSet
-  - abims_CAMERA_annotateDiffreport
+  - abims_xcms_retcor
   - abims_xcms_fillPeaks
+  - xcms_plot_chromatogram
   - msnbase_readmsdata
+  - abims_CAMERA_annotateDiffreport
+  - abims_xcms_group
   - xcms_merge
   update_time: '2019-10-30'
   versions: 3
@@ -1446,10 +1478,10 @@
   - metabolomics
   - lcms
   tools:
+  - quality_metrics
   - Univariate
   - Batch_correction
-  - quality_metrics
-  - wsdl_hmdb
   - generic_filter
+  - wsdl_hmdb
   update_time: '2019-10-30'
   versions: 1
